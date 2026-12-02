@@ -18,7 +18,7 @@ class TestConfiguration(unittest.TestCase):
 
     def test_WHEN_loading_valid_beamline_configuration_file_THEN_correct_PVs_are_created(self):
         beamline_configuration.REFL_CONFIG_PATH = PATH_TO_CONFGIS
-        beamline = beamline_configuration.create_beamline_from_configuration({})
+        beamline_configuration.create_beamline_from_configuration({})
         #  Check Status PV
         self.assertEqual(
             STATUS.OKAY, ReflectometryServer.server_status_manager.STATUS_MANAGER.status
@@ -26,7 +26,7 @@ class TestConfiguration(unittest.TestCase):
 
     def test_WHEN_loading_invalid_beamline_configuration_file_THEN_status_PV_shows_error(self):
         beamline_configuration.REFL_CONFIG_PATH = PATH_TO_CONFGIS
-        beamline = beamline_configuration.create_beamline_from_configuration(
+        beamline_configuration.create_beamline_from_configuration(
             {"CONFIG_FILE": "invalid_config.py"}
         )
         #  Check Status PV
@@ -42,8 +42,8 @@ class TestConfiguration(unittest.TestCase):
         )
         with patch(
             "ReflectometryServer.beamline_configuration.import_module", side_effect=ImportError("")
-        ) as import_fn:
-            beamline = beamline_configuration.create_beamline_from_configuration({})
+        ):
+            beamline_configuration.create_beamline_from_configuration({})
         #  Check Status PV
         self.assertEqual(
             STATUS.ERROR, ReflectometryServer.server_status_manager.STATUS_MANAGER.status
@@ -60,7 +60,7 @@ class TestConfiguration(unittest.TestCase):
         self.assertEqual(
             STATUS.OKAY, ReflectometryServer.server_status_manager.STATUS_MANAGER.status
         )
-        self.assertTrue(OTHER_CONFIG_PARAM in beamline.parameters.keys())
+        self.assertTrue(OTHER_CONFIG_PARAM in beamline.parameters)
 
     def test_GIVEN_optional_macro_set_WHEN_loading_config_THEN_optional_items_part_of_config(self):
         beamline_configuration.REFL_CONFIG_PATH = PATH_TO_CONFGIS
@@ -69,7 +69,7 @@ class TestConfiguration(unittest.TestCase):
         self.assertEqual(
             STATUS.OKAY, ReflectometryServer.server_status_manager.STATUS_MANAGER.status
         )
-        self.assertTrue(OPTIONAL_PARAM_1 in beamline.parameters.keys())
+        self.assertTrue(OPTIONAL_PARAM_1 in beamline.parameters)
 
     def test_GIVEN_optional_macro_not_set_WHEN_loading_config_THEN_optional_items_not_part_of_config(
         self,
@@ -82,4 +82,4 @@ class TestConfiguration(unittest.TestCase):
         self.assertEqual(
             STATUS.OKAY, ReflectometryServer.server_status_manager.STATUS_MANAGER.status
         )
-        self.assertTrue(OPTIONAL_PARAM_1 not in beamline.parameters.keys())
+        self.assertTrue(OPTIONAL_PARAM_1 not in beamline.parameters)

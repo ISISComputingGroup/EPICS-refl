@@ -12,7 +12,7 @@ from ReflectometryServer.test_modules.utils import contains_in_any_order
 class TestDriverUtils(unittest.TestCase):
     def setUp(self) -> None:
         self.param_name = "ENUM"
-        self.pvname = "PARAM:{}".format(self.param_name)
+        self.pvname = f"PARAM:{self.param_name}"
         self.opt1 = "opt1"
         options = [self.opt1, "opt2"]
         self.index_of_opt1 = 0
@@ -25,7 +25,7 @@ class TestDriverUtils(unittest.TestCase):
         self.driver_helper = DriverParamHelper(pvmanager, bl)
 
     def test_GIVEN_enum_param_WHEN_set_from_pv_THEN_parameter_is_set(self):
-        self.driver_helper.param_write("{}:SP".format(self.pvname), self.index_of_opt1)
+        self.driver_helper.param_write(f"{self.pvname}:SP", self.index_of_opt1)
 
         assert self.param.sp == self.opt1
 
@@ -37,20 +37,20 @@ class TestDriverUtils(unittest.TestCase):
         assert contains_in_any_order(
             result,
             [
-                ("{}".format(pvname), index_of_opt1, None, None),
-                ("{}:SP".format(pvname), index_of_opt1, AlarmSeverity.No, AlarmSeverity.No),
-                ("{}:SP:RBV".format(pvname), index_of_opt1, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}", index_of_opt1, None, None),
+                (f"{pvname}:SP", index_of_opt1, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}:SP:RBV", index_of_opt1, AlarmSeverity.No, AlarmSeverity.No),
                 (
-                    "{}:SP_NO_ACTION".format(pvname),
+                    f"{pvname}:SP_NO_ACTION",
                     index_of_opt1,
                     AlarmSeverity.No,
                     AlarmSeverity.No,
                 ),
-                ("{}:CHANGED".format(pvname), False, AlarmSeverity.No, AlarmSeverity.No),
-                ("{}:ACTION".format(pvname), 0, AlarmSeverity.No, AlarmSeverity.No),
-                ("{}:RBV:AT_SP".format(pvname), True, AlarmSeverity.No, AlarmSeverity.No),
-                ("{}:LOCKED".format(pvname), False, AlarmSeverity.No, AlarmSeverity.No),
-                ("{}:READ_ONLY".format(pvname), False, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}:CHANGED", False, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}:ACTION", 0, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}:RBV:AT_SP", True, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}:LOCKED", False, AlarmSeverity.No, AlarmSeverity.No),
+                (f"{pvname}:READ_ONLY", False, AlarmSeverity.No, AlarmSeverity.No),
             ],
         )
 

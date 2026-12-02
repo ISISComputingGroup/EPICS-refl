@@ -83,7 +83,7 @@ class TestEngineeringCorrections(unittest.TestCase):
         expected_correct_value = 1
         correction = 1
         move_to = expected_correct_value + correction
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        _driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
         mock_axis.sp = move_to
 
         result = comp.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement()
@@ -94,7 +94,7 @@ class TestEngineeringCorrections(unittest.TestCase):
         self,
     ):
         correction = 4
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        driver, _mock_axis, comp = self._setup_driver_axis_and_correction(correction)
         comp.beam_path_set_point.axis[ChangeAxis.POSITION].set_displacement(
             CorrectedReadbackUpdate(2, None, None)
         )
@@ -106,7 +106,7 @@ class TestEngineeringCorrections(unittest.TestCase):
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_construct_THEN_rbv_set_correctly(self):
         correction = 4
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        driver, _mock_axis, _comp = self._setup_driver_axis_and_correction(correction)
 
         result = driver.rbv_cache()
 
@@ -114,7 +114,7 @@ class TestEngineeringCorrections(unittest.TestCase):
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_initialise_THEN_rbv_set_correctly(self):
         correction = 4
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        driver, _mock_axis, comp = self._setup_driver_axis_and_correction(correction)
         driver.initialise()
 
         result = comp.beam_path_set_point.axis[ChangeAxis.POSITION].get_displacement()
@@ -440,7 +440,7 @@ class TestEngineeringCorrectionsLinear:
         grid_data_provider.corrections = np.array([1.234, 4.0, 6.0])
         grid_data_provider.read = lambda: None
 
-        comp = Component("param_comp", setup=PositionAndAngle(0, 0, 90))
+        Component("param_comp", setup=PositionAndAngle(0, 0, 90))
 
         interp = InterpolateGridDataCorrectionFromProvider(grid_data_provider)
         interp.grid_data_provider = grid_data_provider
@@ -471,7 +471,7 @@ class Test1DInterpolationFileReader(unittest.TestCase):
         self, open_file_mock
     ):
         expected_variable_name = "name"
-        _file_contents = ["  {}  , correction".format(expected_variable_name), "1, 2", "2, 3"]
+        _file_contents = [f"  {expected_variable_name}  , correction", "1, 2", "2, 3"]
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
@@ -484,7 +484,6 @@ class Test1DInterpolationFileReader(unittest.TestCase):
     def test_GIVEN_1d_interp_with_a_header_missing_variable_WHEN_read_file_THEN_error(
         self, open_file_mock
     ):
-        expected_variable_name = "name"
         _file_contents = ["correction".format(), "1, 2", "2, 3"]
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
@@ -520,7 +519,7 @@ class Test1DInterpolationFileReader(unittest.TestCase):
 
         _file_contents = ["name, correction"]
         for value, correction in zip(expected_values, expected_correction):
-            _file_contents.append("{}, {}".format(value, correction))
+            _file_contents.append(f"{value}, {correction}")
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
@@ -538,7 +537,7 @@ class Test1DInterpolationFileReader(unittest.TestCase):
 
         _file_contents = ["name1, name2, correction"]
         for (value1, value2), correction in zip(expected_values, expected_correction):
-            _file_contents.append("{}, {}, {}".format(value1, value2, correction))
+            _file_contents.append(f"{value1}, {value2}, {correction}")
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
@@ -625,7 +624,7 @@ class TestRealisticWithAutosaveInitAndEngineeringCorrections(unittest.TestCase):
         expected_theta = 2
         param_float_autosave.read_parameter.return_value = expected_theta
 
-        bl, axes = DataMother.beamline_sm_theta_detector(
+        bl, _axes = DataMother.beamline_sm_theta_detector(
             expected_sm_angle,
             expected_theta,
             autosave_theta_not_offset=True,
@@ -649,7 +648,7 @@ class TestRealisticWithAutosaveInitAndEngineeringCorrections(unittest.TestCase):
         expected_det_offset = 0.0
         param_float_autosave.read_parameter.return_value = expected_det_offset
 
-        bl, axes = DataMother.beamline_sm_theta_detector(
+        bl, _axes = DataMother.beamline_sm_theta_detector(
             sm_angle,
             expected_theta,
             autosave_theta_not_offset=False,
@@ -774,8 +773,9 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         assert result == self.default_offset
         assert self.correction_update.correction == self.default_offset
-        assert self.correction_update.description == "Mode Selected: {}".format(
-            self.default_correction.description
+        assert (
+            self.correction_update.description
+            == f"Mode Selected: {self.default_correction.description}"
         )
 
     def test_GIVEN_mode_selected_which_has_not_got_a_correction_WHEN_get_init_from_axis_THEN_correction_is_default_mode(
@@ -787,8 +787,9 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         assert result == (-self.default_offset)
         assert self.correction_update.correction == self.default_offset
-        assert self.correction_update.description == "Mode Selected: {}".format(
-            self.default_correction.description
+        assert (
+            self.correction_update.description
+            == f"Mode Selected: {self.default_correction.description}"
         )
 
     def test_GIVEN_mode_selected_which_has_not_got_a_correction_WHEN_from_axis_THEN_correction_is_default_mode(
@@ -800,8 +801,9 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         assert result == (-self.default_offset)
         assert self.correction_update.correction == self.default_offset
-        assert self.correction_update.description == "Mode Selected: {}".format(
-            self.default_correction.description
+        assert (
+            self.correction_update.description
+            == f"Mode Selected: {self.default_correction.description}"
         )
 
     def test_GIVEN_ioc_driver_which_has_not_moved_with_engineering_correction_WHEN_update_mode_THEN_readback_not_fired(
@@ -957,7 +959,7 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
             engineering_correction=self.mode_selection_correction,
         )
 
-        bl = Beamline(
+        Beamline(
             components=[comp],
             beamline_parameters=[param],
             drivers=[driver],

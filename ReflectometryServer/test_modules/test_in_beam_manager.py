@@ -218,7 +218,7 @@ class TestInBeamManager:
 
     def test_GIVEN_in_beam_manager_is_in_WHEN_set_out_THEN_goes_to_first_parking_sequence(self):
         current_parking_axis = None
-        axis, beam_manager_sp = self.set_up_beam_manager(current_parking_axis, number_of_axes=2)
+        _axis, beam_manager_sp = self.set_up_beam_manager(current_parking_axis, number_of_axes=2)
 
         beam_manager_sp.set_is_in_beam(False)
         result = beam_manager_sp.parking_index
@@ -229,7 +229,7 @@ class TestInBeamManager:
         self,
     ):
         current_parking_axis = 2
-        axis, beam_manager_sp = self.set_up_beam_manager(current_parking_axis, number_of_axes=2)
+        _axis, beam_manager_sp = self.set_up_beam_manager(current_parking_axis, number_of_axes=2)
 
         beam_manager_sp.set_is_in_beam(False)
         result = beam_manager_sp.parking_index
@@ -246,7 +246,7 @@ class TestInBeamManager:
     ):
         current_parking_axis = park_sequence_count[0] - 1
 
-        axis, beam_manager_sp = self.set_up_beam_manager(
+        _axis, beam_manager_sp = self.set_up_beam_manager(
             current_parking_axis, number_of_axes=1, axis_park_sequence_counts=park_sequence_count
         )
 
@@ -265,7 +265,7 @@ class TestInBeamManager:
         park_sequence_count = [1]
         current_parking_axis = park_sequence_count[0] - 1
 
-        axis, beam_manager_sp = self.set_up_beam_manager(
+        _axis, beam_manager_sp = self.set_up_beam_manager(
             current_parking_axis, number_of_axes=1, axis_park_sequence_counts=park_sequence_count
         )
 

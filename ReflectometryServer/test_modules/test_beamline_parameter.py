@@ -589,7 +589,7 @@ class TestBeamlineModes(unittest.TestCase):
     def test_GIVEN_two_changed_parameters_in_mode_WHEN_first_parameter_moved_to_SP_THEN_second_parameter_moved_to_SP_RBV(
         self,
     ):
-        beam_start = PositionAndAngle(0, 0, 0)
+        PositionAndAngle(0, 0, 0)
         s4_height_initial = 0.0
         s4_height_sp = 1.0
         bounced_beam_angle = 45.0
@@ -618,7 +618,7 @@ class TestBeamlineModes(unittest.TestCase):
     def test_GIVEN_two_changed_parameters_with_second_not_in_mode_WHEN_first_parameter_moved_to_SP_THEN_second_parameter_unchanged(
         self,
     ):
-        beam_start = PositionAndAngle(0, 0, 0)
+        PositionAndAngle(0, 0, 0)
         s4_height_initial = 0.0
         s4_height_sp = 1.0
         bounced_beam_angle = 45.0
@@ -641,7 +641,7 @@ class TestBeamlineModes(unittest.TestCase):
     def test_GIVEN_two_changed_parameters_with_first_not_in_mode_WHEN_first_parameter_moved_to_SP_THEN_second_parameter_unchanged(
         self,
     ):
-        beam_start = PositionAndAngle(0, 0, 0)
+        PositionAndAngle(0, 0, 0)
         s4_height_initial = 0.0
         s4_height_sp = 1.0
         bounced_beam_angle = 45.0
@@ -794,7 +794,7 @@ class TestBeamlineOnMove:
         self, param, param_sp, theta, theta_sp
     ):
         spacing = 2.0
-        bl, drives = DataMother.beamline_s1_s3_theta_detector(spacing)
+        bl, _drives = DataMother.beamline_s1_s3_theta_detector(spacing)
 
         param_init_position = bl.parameter(param).rbv
 
@@ -814,7 +814,7 @@ class TestBeamlineOnMove:
         self, param, param_sp, theta, theta_sp
     ):
         spacing = 2.0
-        bl, drives = DataMother.beamline_s1_gap_theta_s3_gap_detector(spacing)
+        bl, _drives = DataMother.beamline_s1_gap_theta_s3_gap_detector(spacing)
 
         param_init_position = bl.parameter(param).rbv
 
@@ -1372,7 +1372,7 @@ class TestInitSetpoints(unittest.TestCase):
         expected = 0.1
         param_name = "param_float"
 
-        param = AxisParameter(param_name, self.component, ChangeAxis.POSITION, autosave=True)
+        AxisParameter(param_name, self.component, ChangeAxis.POSITION, autosave=True)
         actual = self.component.beam_path_set_point.axis[ChangeAxis.POSITION].autosaved_value
 
         self.assertEqual(expected, actual)
@@ -1382,7 +1382,7 @@ class TestInitSetpoints(unittest.TestCase):
     ):
         param_name = "param_float"
 
-        param = AxisParameter(param_name, self.component, ChangeAxis.POSITION, autosave=False)
+        AxisParameter(param_name, self.component, ChangeAxis.POSITION, autosave=False)
         actual = self.component.beam_path_set_point.axis[ChangeAxis.POSITION].autosaved_value
 
         self.assertIsNone(actual)

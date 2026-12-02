@@ -220,8 +220,8 @@ class TestActiveComponents:
 
         result = mirror.beam_path_set_point.get_outgoing_beam()
 
-        assert result == position_and_angle(expected), "beam_angle: {}, mirror_angle: {}".format(
-            beam_angle, mirror_angle
+        assert result == position_and_angle(expected), (
+            f"beam_angle: {beam_angle}, mirror_angle: {mirror_angle}"
         )
 
 
@@ -1513,10 +1513,12 @@ class TestBenchComponent:
     def test_GIVEN_bench_in_location_WHEN_define_position_THEN_new_height_defined(
         self, initial_position, define_height_as, expected_positions
     ):
-        expected_jack_front_height, expected_jack_rear_height, expected_slide_position = (
+        expected_jack_front_height, expected_jack_rear_height, _expected_slide_position = (
             expected_positions
         )
-        position, angle, seesaw, j1_axis, j2_axis, slide_axis = self._setup_bench(initial_position)
+        position, _angle, _seesaw, j1_axis, j2_axis, slide_axis = self._setup_bench(
+            initial_position
+        )
 
         position.define_current_value_as.new_value_sp_rbv = define_height_as
 
@@ -1551,7 +1553,9 @@ class TestBenchComponent:
         expected_jack_front_height, expected_jack_rear_height, expected_slide_position = (
             expected_positions
         )
-        position, angle, seesaw, j1_axis, j2_axis, slide_axis = self._setup_bench(initial_position)
+        _position, angle, _seesaw, j1_axis, j2_axis, slide_axis = self._setup_bench(
+            initial_position
+        )
 
         angle.define_current_value_as.new_value_sp_rbv = define_height_as
 
@@ -1588,7 +1592,9 @@ class TestBenchComponent:
         expected_jack_front_height, expected_jack_rear_height, expected_slide_position = (
             expected_positions
         )
-        position, angle, seesaw, j1_axis, j2_axis, slide_axis = self._setup_bench(initial_position)
+        _position, _angle, seesaw, j1_axis, j2_axis, slide_axis = self._setup_bench(
+            initial_position
+        )
 
         seesaw.define_current_value_as.new_value_sp_rbv = define_height_as
 

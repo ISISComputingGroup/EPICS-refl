@@ -19,7 +19,7 @@ class IsPositionAndAngle:
     Checks that the beam values are all the same
     """
 
-    def __init__(self, expected_beam, do_compare_angle, tolerance=None):
+    def __init__(self, expected_beam, do_compare_angle, tolerance=None) -> None:
         self.expected_position_and_angle = expected_beam
         self.compare_angle = do_compare_angle
         if tolerance is None:
@@ -51,9 +51,7 @@ class IsPositionAndAngle:
     def __repr__(self) -> str:
         if self.compare_angle:
             return str(self.expected_position_and_angle)
-        return "{} (compare position to within {})".format(
-            self.expected_position_and_angle, self._tolerance
-        )
+        return f"{self.expected_position_and_angle} (compare position to within {self._tolerance})"
 
 
 def position_and_angle(expected_beam, tolerance=None):
@@ -102,7 +100,7 @@ def only_contains(actual: Iterable, allowed: Iterable) -> bool:
     return len(actual) > 0 and all(item in allowed for item in actual)
 
 
-def setup_autosave(float_param_inits, bool_param_inits):
+def setup_autosave(float_param_inits, bool_param_inits) -> None:
     """
     Setup the autosave to return specific values
     Args:

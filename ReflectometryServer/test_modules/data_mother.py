@@ -54,26 +54,26 @@ class EmptyBeamlineParameter(BeamlineParameter):
     A Bemline Parameter Stub. Counts the number of time it is asked to move
     """
 
-    def _initialise_sp_from_file(self):
+    def _initialise_sp_from_file(self) -> None:
         pass
 
-    def _initialise_sp_from_motor(self, _):
+    def _initialise_sp_from_motor(self, _) -> None:
         pass
 
-    def _set_changed_flag(self):
+    def _set_changed_flag(self) -> None:
         pass
 
-    def _move_component(self):
+    def _move_component(self) -> None:
         pass
 
-    def _rbv(self):
+    def _rbv(self) -> None:
         pass
 
-    def __init__(self, name):
-        super(EmptyBeamlineParameter, self).__init__(name)
+    def __init__(self, name) -> None:
+        super().__init__(name)
         self.move_component_count = 0
 
-    def _check_and_move_component(self):
+    def _check_and_move_component(self) -> None:
         self.move_component_count += 1
 
     def validate(self, drivers):
@@ -372,7 +372,7 @@ class DataMother:
         natural_angle=0.0,
     ):
         ConfigHelper.reset()
-        test = add_mode("TEST")
+        add_mode("TEST")
 
         add_beam_start(PositionAndAngle(0, 0, 0))
         perp_to_floor_angle = 90.0 + natural_angle
@@ -425,7 +425,7 @@ class DataMother:
         sm_angle, theta_angle, driver_comp_offset, autosave_bench_not_theta=False
     ):
         ConfigHelper.reset()
-        test = add_mode("TEST")
+        add_mode("TEST")
 
         add_beam_start(PositionAndAngle(0, 0, 0))
 
@@ -555,7 +555,7 @@ class MockMotorPVWrapper:
         direction="Neg",
         llm=float("-inf"),
         hlm=float("inf"),
-    ):
+    ) -> None:
         self.name = pv_name
         self._value = init_position
         self.max_velocity = max_velocity
@@ -578,25 +578,25 @@ class MockMotorPVWrapper:
         self.hlm = hlm
         self.llm = llm
 
-    def initialise(self):
+    def initialise(self) -> None:
         self.is_initialised = True
 
-    def add_after_status_change_listener(self, listener):
+    def add_after_status_change_listener(self, listener) -> None:
         self.after_status_change_listener.add(listener)
 
-    def add_after_velocity_change_listener(self, listener):
+    def add_after_velocity_change_listener(self, listener) -> None:
         self.after_velocity_change_listener.add(listener)
 
-    def initiate_move_with_change_of_velocity(self):
+    def initiate_move_with_change_of_velocity(self) -> None:
         pass
 
-    def cache_velocity(self):
+    def cache_velocity(self) -> None:
         self.moving_without_changing_velocity = False
 
-    def record_no_cache_velocity(self):
+    def record_no_cache_velocity(self) -> None:
         self.moving_without_changing_velocity = True
 
-    def restore_velocity(self):
+    def restore_velocity(self) -> None:
         pass
 
     @property
@@ -604,21 +604,21 @@ class MockMotorPVWrapper:
         return self._value
 
     @sp.setter
-    def sp(self, new_value):
+    def sp(self, new_value) -> None:
         self.all_setpoints.append(new_value)
         self.last_set_point_set = new_value
         self._value = new_value
         self.trigger_listeners(SetpointUpdate(new_value, AlarmSeverity.No, AlarmStatus.No))
         self.trigger_listeners(ReadbackUpdate(new_value, AlarmSeverity.No, AlarmStatus.No))
 
-    def trigger_rbv_change(self):
+    def trigger_rbv_change(self) -> None:
         self.trigger_listeners(ReadbackUpdate(self._value, AlarmSeverity.No, AlarmStatus.No))
 
     @property
     def rbv(self):
         return self._value
 
-    def define_position_as(self, new_value):
+    def define_position_as(self, new_value) -> None:
         self.set_position_as_value = new_value
         self._value = new_value
         self.trigger_listeners(SetpointUpdate(new_value, AlarmSeverity.No, AlarmStatus.No))
@@ -626,13 +626,13 @@ class MockMotorPVWrapper:
 
 
 class MockChannelAccess:
-    def __init__(self, pvs):
+    def __init__(self, pvs) -> None:
         self._pvs = pvs
 
     def pv_exists(self, pv):
-        return pv in self._pvs.keys()
+        return pv in self._pvs
 
-    def add_monitor(self, pv, call_back_function):
+    def add_monitor(self, pv, call_back_function) -> None:
         pass
 
     def caget(self, pv):
@@ -641,7 +641,7 @@ class MockChannelAccess:
         except KeyError:
             return None
 
-    def caput(self, pv, value, wait=False, safe_not_quick=False):
+    def caput(self, pv, value, wait=False, safe_not_quick=False) -> None:
         self._pvs[pv] = value
 
 

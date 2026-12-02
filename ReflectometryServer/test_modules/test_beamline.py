@@ -96,14 +96,14 @@ class TestComponentBeamline(unittest.TestCase):
         beam_start = PositionAndAngle(y=0, z=0, angle=0)
         mirror_position = 10
         initial_mirror_angle = 22.5
-        beamline, mirror = self.setup_beamline(initial_mirror_angle, mirror_position, beam_start)
+        beamline, _mirror = self.setup_beamline(initial_mirror_angle, mirror_position, beam_start)
         bounced_beam = PositionAndAngle(y=0, z=mirror_position, angle=initial_mirror_angle * 2)
         expected_beams = [beam_start, bounced_beam, bounced_beam]
 
         results = [component.beam_path_set_point.get_outgoing_beam() for component in beamline]
 
         for index, (result, expected_beam) in enumerate(zip(results, expected_beams)):
-            assert result == position_and_angle(expected_beam), "in component {}".format(index)
+            assert result == position_and_angle(expected_beam), f"in component {index}"
 
     def test_GIVEN_beam_line_contains_multiple_component_WHEN_angle_on_mirror_changed_THEN_beam_positions_are_all_recalculated(
         self,
@@ -124,9 +124,7 @@ class TestComponentBeamline(unittest.TestCase):
         results = [component.beam_path_set_point.get_outgoing_beam() for component in beamline]
 
         for index, (result, expected_beam) in enumerate(zip(results, expected_beams)):
-            assert result == position_and_angle(expected_beam), "in component index {}".format(
-                index
-            )
+            assert result == position_and_angle(expected_beam), f"in component index {index}"
 
     def test_GIVEN_beam_line_contains_multiple_component_WHEN_mirror_disabled_THEN_beam_positions_are_all_recalculated(
         self,
@@ -143,9 +141,7 @@ class TestComponentBeamline(unittest.TestCase):
         results = [component.beam_path_set_point.get_outgoing_beam() for component in beamline]
 
         for index, (result, expected_beam) in enumerate(zip(results, expected_beams)):
-            assert result == position_and_angle(expected_beam), "in component index {}".format(
-                index
-            )
+            assert result == position_and_angle(expected_beam), f"in component index {index}"
 
 
 class TestComponentBeamlineReadbacks(unittest.TestCase):
@@ -154,7 +150,7 @@ class TestComponentBeamlineReadbacks(unittest.TestCase):
     ):
         comp1 = Component("comp1", PositionAndAngle(0, 1, 90))
         comp2 = Component("comp2", PositionAndAngle(0, 2, 90))
-        beamline = Beamline([comp1, comp2], [], [], [DataMother.BEAMLINE_MODE_EMPTY])
+        Beamline([comp1, comp2], [], [], [DataMother.BEAMLINE_MODE_EMPTY])
 
         callback = Mock()
         comp2.beam_path_rbv.set_incoming_beam = callback
@@ -299,7 +295,7 @@ class TestRealistic(unittest.TestCase):
     def test_GIVEN_beam_line_WHEN_set_disabled_THEN_incoming_beam_auto_saved(self, mock_auto_save):
         mock_auto_save.read_parameter.return_value = None
         spacing = 2.0
-        bl, drives = DataMother.beamline_s1_s3_theta_detector(spacing)
+        bl, _drives = DataMother.beamline_s1_s3_theta_detector(spacing)
         bl.parameter("s1").sp = 0.1
         bl.parameter("s3").sp = 0.2
         bl.parameter("det").sp = 0.3
@@ -316,11 +312,11 @@ class TestRealistic(unittest.TestCase):
             save_name = component.name + "_sp"
             assert calls_by_component[save_name] == position_and_angle(
                 component.beam_path_set_point._incoming_beam
-            ), "call autosaving {}".format(save_name)
+            ), f"call autosaving {save_name}"
             save_name = component.name + "_rbv"
             assert calls_by_component[save_name] == position_and_angle(
                 component.beam_path_rbv._incoming_beam
-            ), "call autosaving {}".format(save_name)
+            ), f"call autosaving {save_name}"
 
     def test_GIVEN_negative_sm_angle_WHEN_calculating_bench_intercept_THEN_value_accepted_and_no_error_thrown(
         self,
@@ -329,7 +325,7 @@ class TestRealistic(unittest.TestCase):
         driver_bench_offset = 0
         sm_angle_to_set = -0.1
 
-        bl, drives = DataMother.beamline_sm_theta_bench(
+        bl, _drives = DataMother.beamline_sm_theta_bench(
             0.0, expected_theta, driver_bench_offset, natural_angle=2.3
         )
         bl.parameter("sm_angle").sp = sm_angle_to_set
@@ -480,7 +476,7 @@ class TestBeamlineModeInitialization(unittest.TestCase):
         mode_autosave.read_parameter.return_value = "pnr"
 
         with patch.object(Beamline, "_init_params_from_mode") as mock_mode_inits:
-            beamline = Beamline([], [], [], [self.nr_mode, self.pnr_mode])
+            Beamline([], [], [], [self.nr_mode, self.pnr_mode])
 
         mock_mode_inits.assert_not_called()
 
@@ -490,7 +486,7 @@ class TestBeamlineModeInitialization(unittest.TestCase):
     ):
         mode_autosave.read_parameter.return_value = None
         with patch.object(Beamline, "_init_params_from_mode") as mock_mode_inits:
-            beamline = Beamline([], [], [], [self.nr_mode, self.pnr_mode])
+            Beamline([], [], [], [self.nr_mode, self.pnr_mode])
 
         mock_mode_inits.assert_not_called()
 
@@ -520,7 +516,7 @@ class TestBeamlineModeInitialization(unittest.TestCase):
 
         mock_disable_mode_auto_save.read_parameter.side_effect = autosave_value
         spacing = 2.0
-        bl, drives = DataMother.beamline_s1_s3_theta_detector(spacing, initilise_mode_nr=False)
+        bl, _drives = DataMother.beamline_s1_s3_theta_detector(spacing, initilise_mode_nr=False)
 
         result = {
             comp.name: (
@@ -548,7 +544,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_theta = 0
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_detector(expected_sm_angle, expected_theta)
+        bl, _drives = DataMother.beamline_sm_theta_detector(expected_sm_angle, expected_theta)
 
         assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
             "sm angle SP"
@@ -580,7 +576,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_theta = 2
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_detector(expected_sm_angle, expected_theta)
+        bl, _drives = DataMother.beamline_sm_theta_detector(expected_sm_angle, expected_theta)
 
         assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
             "sm angle SP"
@@ -613,7 +609,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_det_offset = 0
         file_io.read_parameter.return_value = expected_det_offset
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle, expected_theta, autosave_theta_not_offset=False
         )
 
@@ -648,7 +644,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_det_offset = 1
         file_io.read_parameter.return_value = expected_det_offset
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle, expected_theta, expected_det_offset, autosave_theta_not_offset=False
         )
 
@@ -685,7 +681,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_theta = 0
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle, expected_theta, beam_angle=beam_start_angle
         )
 
@@ -720,7 +716,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_theta = 0
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle, expected_theta, beam_angle=beam_start_angle
         )
 
@@ -755,7 +751,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_theta = 2
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle, expected_theta, beam_angle=beam_start_angle
         )
 
@@ -791,7 +787,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_det_offset = 0
         file_io.read_parameter.return_value = expected_det_offset
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle,
             expected_theta,
             autosave_theta_not_offset=False,
@@ -830,7 +826,7 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
         expected_det_offset = 1
         file_io.read_parameter.return_value = expected_det_offset
 
-        bl, drives = DataMother.beamline_sm_theta_detector(
+        bl, _drives = DataMother.beamline_sm_theta_detector(
             expected_sm_angle,
             expected_theta,
             expected_det_offset,
@@ -873,7 +869,7 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
         driver_bench_offset = 0
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_bench(
+        bl, _drives = DataMother.beamline_sm_theta_bench(
             expected_sm_angle, expected_theta, driver_bench_offset
         )
 
@@ -916,7 +912,7 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
         driver_bench_offset = 2
         file_io.read_parameter.return_value = expected_theta
 
-        bl, drives = DataMother.beamline_sm_theta_bench(
+        bl, _drives = DataMother.beamline_sm_theta_bench(
             expected_sm_angle, expected_theta, driver_bench_offset
         )
 
@@ -959,7 +955,7 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
         driver_bench_offset = 2
         file_io.read_parameter.return_value = driver_bench_offset
 
-        bl, drives = DataMother.beamline_sm_theta_bench(
+        bl, _drives = DataMother.beamline_sm_theta_bench(
             expected_sm_angle, expected_theta, driver_bench_offset, autosave_bench_not_theta=True
         )
 
@@ -1100,10 +1096,10 @@ class TestComponentOutOfBeam:
             out_of_beam_positions=None,
         )
 
-        for change_axis, component_axis in self.comp.beam_path_rbv.axis.items():
+        for component_axis in self.comp.beam_path_rbv.axis.values():
             assert component_axis.park_sequence_count == 0
 
-        for change_axis, component_axis in self.comp.beam_path_set_point.axis.items():
+        for component_axis in self.comp.beam_path_set_point.axis.values():
             assert component_axis.park_sequence_count == 0
 
     @pytest.mark.parametrize(
@@ -1516,20 +1512,18 @@ class TestComponentOutOfBeamFullBeamline:
         mode = add_mode("MODE")
         comp = add_component(TiltingComponent("comp", PositionAndAngle(0, 0, 90)))
 
-        param_pos = add_parameter(
+        add_parameter(
             AxisParameter("pos", comp, ChangeAxis.POSITION, autosave=autosave_axes), [mode]
         )
-        param_ang = add_parameter(
+        add_parameter(
             AxisParameter("angle", comp, ChangeAxis.ANGLE, autosave=autosave_axes), [mode]
         )
-        param_phi = add_parameter(
-            AxisParameter("phi", comp, ChangeAxis.PHI, autosave=autosave_axes), [mode]
-        )
+        add_parameter(AxisParameter("phi", comp, ChangeAxis.PHI, autosave=autosave_axes), [mode])
         inbeam = add_parameter(InBeamParameter("in_beam", comp, autosave=autosave_inbeam), [mode])
         axis_pos = create_mock_axis("pos_axis", init_positions[0], 1)
         axis_ang = create_mock_axis("ang_axis", init_positions[1], 1)
         axis_phi = create_mock_axis("phi_axis", init_positions[2], 1)
-        driver_pos = add_driver(
+        add_driver(
             IocDriver(
                 comp,
                 ChangeAxis.POSITION,
@@ -1537,7 +1531,7 @@ class TestComponentOutOfBeamFullBeamline:
                 out_of_beam_positions=[OutOfBeamPosition(out_of_beam_positions[0])],
             )
         )
-        driver_ang = add_driver(
+        add_driver(
             IocDriver(
                 comp,
                 ChangeAxis.ANGLE,
@@ -1545,7 +1539,7 @@ class TestComponentOutOfBeamFullBeamline:
                 out_of_beam_positions=[OutOfBeamPosition(out_of_beam_positions[1])],
             )
         )
-        driver_phi = add_driver(
+        add_driver(
             IocDriver(
                 comp,
                 ChangeAxis.PHI,
@@ -1553,7 +1547,7 @@ class TestComponentOutOfBeamFullBeamline:
                 out_of_beam_positions=[OutOfBeamPosition(out_of_beam_positions[2])],
             )
         )
-        beamline = get_configured_beamline()
+        get_configured_beamline()
         assert axis_ang.last_set_point_set is None
         assert axis_pos.last_set_point_set is None
         assert axis_phi.last_set_point_set is None
@@ -1650,7 +1644,7 @@ class TestComponentParkingSequence:
             mock_axis,
             out_of_beam_positions=[OutOfBeamSequence([pos1, pos2])],
         )
-        beamline = Beamline([comp], [parameter], [driver], [BeamlineMode("mode", [])])
+        Beamline([comp], [parameter], [driver], [BeamlineMode("mode", [])])
 
         parameter.sp = False
 
@@ -1682,7 +1676,7 @@ class TestComponentParkingSequence:
             mock_axis2,
             out_of_beam_positions=[OutOfBeamSequence(expected_sequence)],
         )
-        beamline = Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
+        Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
 
         parameter.sp = False
 
@@ -1715,7 +1709,7 @@ class TestComponentParkingSequence:
             mock_axis2,
             out_of_beam_positions=[OutOfBeamSequence(expected_sequence)],
         )
-        beamline = Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
+        Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
         mock_axis1.trigger_rbv_change()
         mock_axis2.trigger_rbv_change()
 
@@ -1791,7 +1785,7 @@ class TestComponentParkingSequence:
         driver2 = IocDriver(
             comp, ChangeAxis.TRANS, mock_axis2, out_of_beam_positions=[OutOfBeamSequence(sequence2)]
         )
-        beamline = Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
+        Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
 
         parameter.sp = False
         parameter.sp = True
@@ -1823,7 +1817,7 @@ class TestComponentParkingSequence:
         driver2 = IocDriver(
             comp, ChangeAxis.TRANS, mock_axis2, out_of_beam_positions=[OutOfBeamSequence(sequence2)]
         )
-        beamline = Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
+        Beamline([comp], [parameter], [driver1, driver2], [BeamlineMode("mode", [])])
 
         parameter.sp = False
         parameter.sp = True
@@ -1845,7 +1839,7 @@ class TestComponentParkingSequence:
         sequence2 = [3, 2, last_pos2]
 
         comp = Component("comp", PositionAndAngle(0, 0, 90))
-        parameter = InBeamParameter("val", comp)
+        InBeamParameter("val", comp)
         mock_axis1 = create_mock_axis("axis_motor1", last_pos1, 1)
         mock_axis2 = create_mock_axis("axis_motor2", last_pos2, 1)
         driver1 = IocDriver(
@@ -1854,7 +1848,7 @@ class TestComponentParkingSequence:
             mock_axis1,
             out_of_beam_positions=[OutOfBeamSequence(sequence1)],
         )
-        driver2 = IocDriver(
+        IocDriver(
             comp, ChangeAxis.TRANS, mock_axis2, out_of_beam_positions=[OutOfBeamSequence(sequence2)]
         )
         comp.beam_path_set_point.in_beam_manager.add_rbv_in_beam_manager(
@@ -1886,7 +1880,7 @@ class TestComponentParkingSequence:
             "ReflectometryServer.parameters.param_bool_autosave.read_parameter"
         ) as param_autosave:
             param_autosave.return_value = True
-            parameter = InBeamParameter("val", comp, autosave=True)
+            InBeamParameter("val", comp, autosave=True)
         mock_axis1 = create_mock_axis("axis_motor1", last_pos1, 1)
         mock_axis2 = create_mock_axis("axis_motor2", last_pos2, 1)
         driver1 = IocDriver(
@@ -1895,7 +1889,7 @@ class TestComponentParkingSequence:
             mock_axis1,
             out_of_beam_positions=[OutOfBeamSequence(sequence1)],
         )
-        driver2 = IocDriver(
+        IocDriver(
             comp, ChangeAxis.TRANS, mock_axis2, out_of_beam_positions=[OutOfBeamSequence(sequence2)]
         )
         comp.beam_path_set_point.in_beam_manager.add_rbv_in_beam_manager(

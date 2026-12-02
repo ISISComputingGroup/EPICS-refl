@@ -23,7 +23,7 @@ class TestConfigHelper:
         assert ConfigHelper.constants == []
 
     def test_GIVEN_no_components_added_WHEN_get_beamline_THEN_components_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert ConfigHelper.components == []
 
@@ -51,12 +51,12 @@ class TestConfigHelper:
         add_component(expected2)
         add_component(expected3)
 
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert only_contains(ConfigHelper.components, [expected1, expected2, expected3])
 
     def test_GIVEN_no_parameters_added_WHEN_get_beamline_THEN_parameters_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert ConfigHelper.parameters == []
 
@@ -78,7 +78,7 @@ class TestConfigHelper:
         assert only_contains(result.parameters.values(), [expected1, expected2])
 
     def test_GIVEN_no_mode_added_WHEN_get_beamline_THEN_modes_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert ConfigHelper.modes == []
 
@@ -171,7 +171,7 @@ class TestConfigHelper:
         assert result[expected_name1] == expected_init
 
     def test_GIVEN_no_driver_added_WHEN_get_beamline_THEN_drivers_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert ConfigHelper.drivers == []
 
@@ -269,7 +269,7 @@ class TestConfigHelper:
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="N")
 
                 result = ConfigHelper.parameters
@@ -288,7 +288,7 @@ class TestConfigHelper:
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="S")
 
                 result = ConfigHelper.parameters
@@ -308,7 +308,7 @@ class TestConfigHelper:
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="E")
 
                 result = ConfigHelper.parameters
@@ -328,7 +328,7 @@ class TestConfigHelper:
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="EN")
 
                 result = ConfigHelper.parameters
@@ -350,7 +350,7 @@ class TestConfigHelper:
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="EN", exclude=["W"])
 
                 result = ConfigHelper.parameters
@@ -369,7 +369,7 @@ class TestConfigHelper:
                 )
 
     def test_GIVEN_no_beam_start_added_WHEN_get_beamline_THEN_beamstart_is_none(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert ConfigHelper.beam_start is None
 
@@ -379,12 +379,12 @@ class TestConfigHelper:
         comp = add_component(Component("name", PositionAndAngle(0, 0, 90)))
         add_beam_start(expected_beam_start)
 
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert comp.beam_path_set_point.get_outgoing_beam() == expected_beam_start
 
     def test_GIVEN_no_footprint_added_WHEN_get_beamline_THEN_footprint_is_none(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
         assert ConfigHelper.footprint_setup is None
 

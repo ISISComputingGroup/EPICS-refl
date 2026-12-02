@@ -17,7 +17,7 @@ TEST_PREFIX = "TEST:"
 
 
 def _create_pv(pv, suffix):
-    return "{}{}{}".format(TEST_PREFIX, pv, suffix)
+    return f"{TEST_PREFIX}{pv}{suffix}"
 
 
 class TestMotorPVWrapper:
@@ -314,7 +314,7 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
             self.hcent_dmov_pv: self.dmov,
         }
         for direction in ["JN", "JE", "JS", "JW"]:
-            direction_pv = "{}:{}".format(self.jaws_name, direction)
+            direction_pv = f"{self.jaws_name}:{direction}"
             mres_pv = _create_pv(direction_pv, ":MTR.MRES")
             vmax_pv = _create_pv(direction_pv, ":MTR.VMAX")
             vbas_pv = _create_pv(direction_pv, ":MTR.VBAS")
@@ -421,7 +421,7 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
     ):
         expected = 0.123
         for direction in ["JN", "JE", "JS", "JW"]:
-            direction_pv = "{}:{}".format(self.jaws_name, direction)
+            direction_pv = f"{self.jaws_name}:{direction}"
             vbas_pv = _create_pv(direction_pv, ":MTR.VBAS")
             self.mock_axis_pvs[vbas_pv] = expected
         wrapper = JawsGapPVWrapper(self.jaws_name, is_vertical=False, ca=self.mock_ca)

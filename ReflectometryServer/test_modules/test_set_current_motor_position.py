@@ -38,7 +38,7 @@ class TestCurrentMotorPositionParametersToEven_inDriver:
         component.beam_path_rbv.set_incoming_beam(incoming_beam)
         theta_component.add_angle_to(component)
         parameter = AxisParameter("param", component, ChangeAxis.POSITION)
-        theta = AxisParameter("theta", theta_component, ChangeAxis.ANGLE)
+        AxisParameter("theta", theta_component, ChangeAxis.ANGLE)
         component.beam_path_rbv.axis[ChangeAxis.POSITION].add_listener(
             DefineValueAsEvent, _listener
         )
@@ -201,7 +201,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
 
         component = Component("comp", PositionAndAngle(0, 0, 0))
         mock_axis = create_mock_axis("axis", 0, 1)
-        driver = IocDriver(component, ChangeAxis.POSITION, mock_axis)
+        IocDriver(component, ChangeAxis.POSITION, mock_axis)
 
         component.beam_path_rbv.axis[ChangeAxis.POSITION].trigger_listeners(
             DefineValueAsEvent(expected_position, ChangeAxis.POSITION)
@@ -217,7 +217,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
 
         component = Component("comp", PositionAndAngle(0, 0, 0))
         mock_axis = create_mock_axis("axis", 0, 1)
-        driver = IocDriver(
+        IocDriver(
             component,
             ChangeAxis.POSITION,
             mock_axis,
@@ -237,7 +237,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
 
         component = TiltingComponent("comp", PositionAndAngle(0, 0, 0))
         mock_axis = create_mock_axis("axis", 0, 1)
-        driver = IocDriver(component, ChangeAxis.POSITION, mock_axis)
+        IocDriver(component, ChangeAxis.POSITION, mock_axis)
 
         component.beam_path_rbv.axis[ChangeAxis.ANGLE].trigger_listeners(
             DefineValueAsEvent(expected_position, ChangeAxis.ANGLE)
@@ -252,7 +252,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
 
         component = TiltingComponent("comp", PositionAndAngle(0, 0, 0))
         mock_axis = create_mock_axis("axis", 0, 1)
-        driver = IocDriver(component, ChangeAxis.ANGLE, mock_axis)
+        IocDriver(component, ChangeAxis.ANGLE, mock_axis)
 
         component.beam_path_rbv.axis[ChangeAxis.ANGLE].trigger_listeners(
             DefineValueAsEvent(expected_position, ChangeAxis.ANGLE)
