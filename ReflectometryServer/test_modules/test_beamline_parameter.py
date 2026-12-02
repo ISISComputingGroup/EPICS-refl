@@ -1,10 +1,9 @@
 import unittest
 from math import isnan
 from time import sleep
+from unittest.mock import Mock, patch
 
-from hamcrest import *
-from mock import Mock, patch
-from parameterized import parameterized
+import pytest
 
 from ReflectometryServer import *
 from ReflectometryServer import ChangeAxis
@@ -22,7 +21,7 @@ from ReflectometryServer.test_modules.utils import (
 )
 
 
-class TestBeamlineParameter(unittest.TestCase):
+class TestBeamlineParameter:
     def test_GIVEN_theta_WHEN_set_set_point_THEN_sample_hasnt_moved(self):
         theta_set = 10.0
         sample = ReflectingComponent("sample", setup=PositionAndAngle(0, 0, 90))
@@ -34,10 +33,8 @@ class TestBeamlineParameter(unittest.TestCase):
 
         theta.sp_no_move = theta_set
 
-        assert_that(theta.sp, is_(theta_set))
-        assert_that(
-            sample.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement(), is_(mirror_pos)
-        )
+        assert theta.sp == theta_set
+        assert sample.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement() == mirror_pos
 
     def test_GIVEN_theta_WHEN_set_set_point_and_move_THEN_readback_is_as_set_and_sample_is_at_setpoint_postion(
         self,
@@ -55,10 +52,10 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.sp_no_move = theta_set
         theta.move = 1
         result = theta.sp_rbv
-        assert_that(result, is_(theta_set))
-        assert_that(
-            sample.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement(),
-            is_(expected_sample_angle),
+        assert result == theta_set
+        assert (
+            sample.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement()
+            == expected_sample_angle
         )
 
     def test_GIVEN_theta_set_WHEN_set_point_set_and_move_THEN_readback_is_as_original_value_but_setpoint_is_new_value(
@@ -78,8 +75,8 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.sp_no_move = theta_set
         result = theta.sp_rbv
 
-        assert_that(result, is_(original_theta))
-        assert_that(theta.sp, is_(theta_set))
+        assert result == original_theta
+        assert theta.sp == theta_set
 
     def test_GIVEN_theta_and_a_set_but_no_move_WHEN_get_changed_THEN_changed_is_true(self):
         theta_set = 10.0
@@ -89,7 +86,7 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.sp_no_move = theta_set
         result = theta.sp_changed
 
-        assert_that(result, is_(True))
+        assert result is True
 
     def test_GIVEN_theta_and_a_set_and_move_WHEN_get_changed_THEN_changed_is_false(self):
         theta_set = 10.0
@@ -101,7 +98,7 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.move = 1
         result = theta.sp_changed
 
-        assert_that(result, is_(False))
+        assert result is False
 
     def test_GIVEN_reflection_angle_WHEN_set_set_point_and_move_THEN_readback_is_as_set_and_sample_is_at_setpoint_postion(
         self,
@@ -120,10 +117,10 @@ class TestBeamlineParameter(unittest.TestCase):
         reflection_angle.move = 1
         result = reflection_angle.sp_rbv
 
-        assert_that(result, is_(angle_set))
-        assert_that(
-            sample.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement(),
-            is_(expected_sample_angle),
+        assert result == angle_set
+        assert (
+            sample.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement()
+            == expected_sample_angle
         )
 
     def test_GIVEN_jaw_height_WHEN_set_set_point_and_move_THEN_readback_is_as_set_and_jaws_are_at_setpoint_postion(
@@ -141,13 +138,10 @@ class TestBeamlineParameter(unittest.TestCase):
         tracking_height.move = 1
         result = tracking_height.sp_rbv
 
-        assert_that(result, is_(height_set))
-        assert_that(
-            jaws.beam_path_set_point.position_in_mantid_coordinates().y, is_(expected_height)
-        )
-        assert_that(
-            jaws.beam_path_set_point.position_in_mantid_coordinates().z,
-            is_(close_to(jaws_z, DEFAULT_TEST_TOLERANCE)),
+        assert result == height_set
+        assert jaws.beam_path_set_point.position_in_mantid_coordinates().y == expected_height
+        assert jaws.beam_path_set_point.position_in_mantid_coordinates().z == pytest.approx(
+            jaws_z, abs=DEFAULT_TEST_TOLERANCE, rel=0
         )
 
     def test_GIVEN_component_parameter_in_beam_in_mode_WHEN_parameter_moved_to_THEN_component_is_in_beam(
@@ -161,8 +155,8 @@ class TestBeamlineParameter(unittest.TestCase):
         sm_in_beam.sp_no_move = in_beam_sp
         sm_in_beam.move = 1
 
-        assert_that(sm_in_beam.sp_rbv, is_(in_beam_sp))
-        assert_that(super_mirror.beam_path_set_point.is_in_beam, is_(in_beam_sp))
+        assert sm_in_beam.sp_rbv == in_beam_sp
+        assert super_mirror.beam_path_set_point.is_in_beam == in_beam_sp
 
     def test_GIVEN_component_in_beam_parameter_in_mode_WHEN_parameter_moved_to_THEN_component_is_not_in_beam(
         self,
@@ -176,8 +170,8 @@ class TestBeamlineParameter(unittest.TestCase):
         sm_in_beam.sp_no_move = in_beam_sp
         sm_in_beam.move = 1
 
-        assert_that(sm_in_beam.sp_rbv, is_(in_beam_sp))
-        assert_that(super_mirror.beam_path_set_point.is_in_beam, is_(in_beam_sp))
+        assert sm_in_beam.sp_rbv == in_beam_sp
+        assert super_mirror.beam_path_set_point.is_in_beam == in_beam_sp
 
     def test_GIVEN_parameter_WHEN_setting_define_position_sp_THEN_define_as_changed_flag_is_false(
         self,
@@ -189,7 +183,7 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.define_current_value_as.new_value_sp_rbv = parameter
         result = theta.define_current_value_as.changed
 
-        assert_that(result, is_(False))
+        assert result is False
 
     def test_GIVEN_parameter_WHEN_setting_define_position_sp_no_action_THEN_define_as_sp_rbv_is_unchanged(
         self,
@@ -202,8 +196,8 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.define_current_value_as.new_value_sp = parameter
         result = theta.define_current_value_as.new_value_sp_rbv
 
-        assert_that(result, is_(initial))
-        assert_that(result, is_not(parameter))
+        assert result == initial
+        assert result != parameter
 
     def test_GIVEN_parameter_WHEN_setting_define_position_sp_no_action_THEN_define_as_changed_flag_is_true(
         self,
@@ -215,7 +209,7 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.define_current_value_as.new_value_sp = parameter
         result = theta.define_current_value_as.changed
 
-        assert_that(result, is_(True))
+        assert result is True
 
     def test_GIVEN_define_as_sp_set_on_parameter_WHEN_triggering_define_as_action_THEN_define_as_sp_rbv_is_updated(
         self,
@@ -228,7 +222,7 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.define_current_value_as.do_action()
         result = theta.define_current_value_as.new_value_sp_rbv
 
-        assert_that(result, is_(parameter))
+        assert result == parameter
 
     def test_GIVEN_define_as_sp_set_on_parameter_WHEN_triggering_define_as_action_THEN_define_as_changed_flag_is_false(
         self,
@@ -241,9 +235,11 @@ class TestBeamlineParameter(unittest.TestCase):
         theta.define_current_value_as.do_action()
         result = theta.define_current_value_as.changed
 
-        assert_that(result, is_(False))
+        assert result is False
 
-    @parameterized.expand([ChangeAxis.DISPLACEMENT_POSITION, ChangeAxis.DISPLACEMENT_ANGLE])
+    @pytest.mark.parametrize(
+        "change_axis", [ChangeAxis.DISPLACEMENT_POSITION, ChangeAxis.DISPLACEMENT_ANGLE]
+    )
     def test_GIVEN_beam_out_parameter_WHEN_setting_sp_THEN_sp_ignored(self, change_axis):
         sample = ReflectingComponent("sample", setup=PositionAndAngle(0, 0, 90))
         beam_out_y = AxisParameter("beam_out_y", sample, change_axis)
@@ -252,9 +248,11 @@ class TestBeamlineParameter(unittest.TestCase):
         beam_out_y.sp = 5
         actual = beam_out_y.sp
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
-    @parameterized.expand([ChangeAxis.DISPLACEMENT_POSITION, ChangeAxis.DISPLACEMENT_ANGLE])
+    @pytest.mark.parametrize(
+        "change_axis", [ChangeAxis.DISPLACEMENT_POSITION, ChangeAxis.DISPLACEMENT_ANGLE]
+    )
     def test_GIVEN_read_only_parameter_WHEN_setting_sp_no_action_THEN_sp_not_set(self, change_axis):
         sample = ReflectingComponent("sample", setup=PositionAndAngle(0, 0, 90))
         beam_out_y = AxisParameter("beam_out_y", sample, change_axis)
@@ -263,7 +261,7 @@ class TestBeamlineParameter(unittest.TestCase):
         beam_out_y.sp_no_move = 5
         actual = beam_out_y.sp
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_read_only_parameter_WHEN_param_has_mode_inits_THEN_inits_ignored(self):
         expected = 0.0
@@ -277,11 +275,11 @@ class TestBeamlineParameter(unittest.TestCase):
 
         beamline.active_mode = beamline_mode.name
 
-        assert_that(disp_angle.sp, is_(expected))
-        assert_that(disp_angle.sp_changed, is_(False))
-        assert_that(
-            sample_comp.beam_path_set_point.axis[ChangeAxis.DISPLACEMENT_ANGLE].get_displacement(),
-            is_(expected),
+        assert disp_angle.sp == expected
+        assert disp_angle.sp_changed is False
+        assert (
+            sample_comp.beam_path_set_point.axis[ChangeAxis.DISPLACEMENT_ANGLE].get_displacement()
+            == expected
         )
 
 
@@ -299,7 +297,7 @@ class TestBeamlineParametersThoseRBVMirrosSP(unittest.TestCase):
         )
         param.move_to_sp_no_callback()  # as beamline does
 
-        assert_that(param.sp, is_(expected_sp))
+        assert param.sp == expected_sp
 
     def test_GIVEN_parameter_has_sp_mirros_rbv_WHEN_in_beam_THEN_parameter_is_disabled(self):
         expected_is_disabled = True
@@ -311,7 +309,7 @@ class TestBeamlineParametersThoseRBVMirrosSP(unittest.TestCase):
         param_in.sp = True
         param.sp = 0
 
-        assert_that(param.is_disabled, is_(expected_is_disabled))
+        assert param.is_disabled == expected_is_disabled
 
 
 class TestBeamlineModes(unittest.TestCase):
@@ -344,17 +342,14 @@ class TestBeamlineModes(unittest.TestCase):
 
         beamline.move = 1
 
-        assert_that(
-            slit2.beam_path_set_point.position_in_mantid_coordinates(),
-            is_(position(Position(-10, 10))),
+        assert slit2.beam_path_set_point.position_in_mantid_coordinates() == position(
+            Position(-10, 10)
         )
-        assert_that(
-            ideal_sample_point.beam_path_set_point.position_in_mantid_coordinates(),
-            is_(position(Position(-20, 20))),
+        assert ideal_sample_point.beam_path_set_point.position_in_mantid_coordinates() == position(
+            Position(-20, 20)
         )
-        assert_that(
-            detector.beam_path_set_point.position_in_mantid_coordinates(),
-            is_(position(Position(-10, 30))),
+        assert detector.beam_path_set_point.position_in_mantid_coordinates() == position(
+            Position(-10, 30)
         )
 
     def test_GIVEN_a_mode_with_a_single_beamline_parameter_in_WHEN_move_THEN_beamline_parameter_is_calculated_on_move(
@@ -372,9 +367,9 @@ class TestBeamlineModes(unittest.TestCase):
         beamline.active_mode = beamline_mode.name
         beamline.move = 1
 
-        assert_that(
-            ideal_sample_point.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement(),
-            is_(angle_to_set),
+        assert (
+            ideal_sample_point.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement()
+            == angle_to_set
         )
 
     def test_GIVEN_a_mode_with_a_two_beamline_parameter_in_WHEN_move_first_THEN_second_beamline_parameter_is_calculated_and_moved_to(
@@ -400,9 +395,8 @@ class TestBeamlineModes(unittest.TestCase):
         smangle_to_set = -10
         smangle.sp = smangle_to_set
 
-        assert_that(
-            ideal_sample_point.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement(),
-            is_(smangle_to_set * 2 + angle_to_set),
+        assert ideal_sample_point.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement() == (
+            smangle_to_set * 2 + angle_to_set
         )
 
     def test_GIVEN_virtual_parmeter_without_component_WHEN_moved_THEN_sp_updated_and_rbv_updated(
@@ -438,11 +432,10 @@ class TestBeamlineModes(unittest.TestCase):
 
         beamline.active_mode = beamline_mode.name
 
-        assert_that(smangle.sp, is_(sm_angle_to_set))
-        assert_that(smangle.sp_changed, is_(True))
-        assert_that(
-            super_mirror.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement(),
-            is_(sm_angle),
+        assert smangle.sp == sm_angle_to_set
+        assert smangle.sp_changed is True
+        assert (
+            super_mirror.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement() == sm_angle
         )
 
     def test_GIVEN_mode_has_initial_value_for_param_not_in_beamline_WHEN_initialize_mode_THEN_keyerror_raised(
@@ -478,9 +471,7 @@ class TestBeamlineModes(unittest.TestCase):
 
         beamline.move = 1
 
-        assert_that(
-            s2.beam_path_set_point.position_in_mantid_coordinates().y, is_(initial_s2_height)
-        )
+        assert s2.beam_path_set_point.position_in_mantid_coordinates().y == initial_s2_height
 
     def test_GIVEN_parameter_not_in_mode_and_not_changed_and_previous_parameter_changed_WHEN_moving_beamline_THEN_parameter_unchanged(
         self,
@@ -500,9 +491,7 @@ class TestBeamlineModes(unittest.TestCase):
 
         beamline.move = 1
 
-        assert_that(
-            s2.beam_path_set_point.position_in_mantid_coordinates().y, is_(initial_s2_height)
-        )
+        assert s2.beam_path_set_point.position_in_mantid_coordinates().y == initial_s2_height
 
     def test_GIVEN_parameter_in_mode_and_not_changed_and_no_previous_parameter_changed_WHEN_moving_beamline_THEN_parameter_unchanged(
         self,
@@ -525,9 +514,7 @@ class TestBeamlineModes(unittest.TestCase):
 
         beamline.move = 1
 
-        assert_that(
-            s2.beam_path_set_point.position_in_mantid_coordinates().y, is_(initial_s2_height)
-        )
+        assert s2.beam_path_set_point.position_in_mantid_coordinates().y == initial_s2_height
 
     def test_GIVEN_parameter_changed_and_not_in_mode_and_no_previous_parameter_changed_WHEN_moving_beamline_THEN_parameter_moved_to_sp(
         self,
@@ -548,9 +535,7 @@ class TestBeamlineModes(unittest.TestCase):
         slit2_pos.sp_no_move = target_s2_height
         beamline.move = 1
 
-        assert_that(
-            s2.beam_path_set_point.position_in_mantid_coordinates().y, is_(target_s2_height)
-        )
+        assert s2.beam_path_set_point.position_in_mantid_coordinates().y == target_s2_height
 
     def test_GIVEN_parameter_changed_and_not_in_mode_and_previous_parameter_changed_WHEN_moving_beamline_THEN_parameter_moved_to_sp(
         self,
@@ -572,9 +557,8 @@ class TestBeamlineModes(unittest.TestCase):
         slit2_pos.sp_no_move = 1.0
         beamline.move = 1
 
-        assert_that(
-            s2.beam_path_set_point.position_in_mantid_coordinates().y,
-            is_(close_to(target_s2_height, DEFAULT_TEST_TOLERANCE)),
+        assert s2.beam_path_set_point.position_in_mantid_coordinates().y == pytest.approx(
+            target_s2_height, abs=DEFAULT_TEST_TOLERANCE, rel=0
         )
 
     def test_GIVEN_parameter_changed_and_in_mode_and_no_previous_parameter_changed_WHEN_moving_beamline_THEN_parameter_moved_to_sp(
@@ -600,9 +584,7 @@ class TestBeamlineModes(unittest.TestCase):
         slit2_pos.sp_no_move = target_s2_height
         beamline.move = 1
 
-        assert_that(
-            s2.beam_path_set_point.position_in_mantid_coordinates().y, is_(target_s2_height)
-        )
+        assert s2.beam_path_set_point.position_in_mantid_coordinates().y == target_s2_height
 
     def test_GIVEN_two_changed_parameters_in_mode_WHEN_first_parameter_moved_to_SP_THEN_second_parameter_moved_to_SP_RBV(
         self,
@@ -629,9 +611,8 @@ class TestBeamlineModes(unittest.TestCase):
         slit4_pos.sp_no_move = s4_height_sp
         theta.move = 1
 
-        assert_that(
-            s4.beam_path_set_point.position_in_mantid_coordinates().y,
-            is_(close_to(sample_to_s4_z + s4_height_initial, DEFAULT_TEST_TOLERANCE)),
+        assert s4.beam_path_set_point.position_in_mantid_coordinates().y == pytest.approx(
+            sample_to_s4_z + s4_height_initial, abs=DEFAULT_TEST_TOLERANCE, rel=0
         )
 
     def test_GIVEN_two_changed_parameters_with_second_not_in_mode_WHEN_first_parameter_moved_to_SP_THEN_second_parameter_unchanged(
@@ -655,9 +636,7 @@ class TestBeamlineModes(unittest.TestCase):
         slit4_pos.sp_no_move = s4_height_sp
         theta.move = 1
 
-        assert_that(
-            s4.beam_path_set_point.position_in_mantid_coordinates().y, is_(s4_height_initial)
-        )
+        assert s4.beam_path_set_point.position_in_mantid_coordinates().y == s4_height_initial
 
     def test_GIVEN_two_changed_parameters_with_first_not_in_mode_WHEN_first_parameter_moved_to_SP_THEN_second_parameter_unchanged(
         self,
@@ -680,9 +659,7 @@ class TestBeamlineModes(unittest.TestCase):
         slit4_pos.sp_no_move = s4_height_sp
         theta.move = 1
 
-        assert_that(
-            s4.beam_path_set_point.position_in_mantid_coordinates().y, is_(s4_height_initial)
-        )
+        assert s4.beam_path_set_point.position_in_mantid_coordinates().y == s4_height_initial
 
     def test_GIVEN_component_in_beam_sp_rbv_is_out_for_setpoint_beam_path_THEN_axis_param_is_disabled(
         self,
@@ -695,7 +672,7 @@ class TestBeamlineModes(unittest.TestCase):
         component.beam_path_set_point.is_in_beam = in_beam
         actual = param.is_disabled
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_in_beam_sp_rbv_is_in_for_setpoint_beam_path_THEN_axis_param_is_not_disabled(
         self,
@@ -708,7 +685,7 @@ class TestBeamlineModes(unittest.TestCase):
         component.beam_path_set_point.is_in_beam = in_beam
         actual = param.is_disabled
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_in_beam_sp_rbv_is_out_for_readback_beam_path_THEN_axis_param_is_unaffected(
         self,
@@ -722,7 +699,7 @@ class TestBeamlineModes(unittest.TestCase):
         component.beam_path_rbv.is_in_beam = in_beam
         actual = param.is_disabled
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_in_beam_sp_rbv_is_in_for_readback_beam_path_THEN_axis_param_is_unaffected(
         self,
@@ -736,10 +713,10 @@ class TestBeamlineModes(unittest.TestCase):
         component.beam_path_rbv.is_in_beam = in_beam
         actual = param.is_disabled
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
 
-class TestBeamlineOnMove(unittest.TestCase):
+class TestBeamlineOnMove:
     def test_GIVEN_three_beamline_parameters_WHEN_move_1st_THEN_all_move(self):
         beamline_parameters, _ = DataMother.beamline_with_3_empty_parameters()
 
@@ -748,7 +725,7 @@ class TestBeamlineOnMove(unittest.TestCase):
             beamline_parameter.move_component_count for beamline_parameter in beamline_parameters
         ]
 
-        assert_that(moves, contains_exactly(1, 1, 1), "beamline parameter move counts")
+        assert list(moves) == [1, 1, 1], "beamline parameter move counts"
 
     def test_GIVEN_three_beamline_parameters_WHEN_move_2nd_THEN_2nd_and_3rd_move(self):
         beamline_parameters, _ = DataMother.beamline_with_3_empty_parameters()
@@ -758,7 +735,7 @@ class TestBeamlineOnMove(unittest.TestCase):
             beamline_parameter.move_component_count for beamline_parameter in beamline_parameters
         ]
 
-        assert_that(moves, contains_exactly(0, 1, 1), "beamline parameter move counts")
+        assert list(moves) == [0, 1, 1], "beamline parameter move counts"
 
     def test_GIVEN_three_beamline_parameters_WHEN_move_3rd_THEN_3rd_moves(self):
         beamline_parameters, _ = DataMother.beamline_with_3_empty_parameters()
@@ -768,7 +745,7 @@ class TestBeamlineOnMove(unittest.TestCase):
             beamline_parameter.move_component_count for beamline_parameter in beamline_parameters
         ]
 
-        assert_that(moves, contains_exactly(0, 0, 1), "beamline parameter move counts")
+        assert list(moves) == [0, 0, 1], "beamline parameter move counts"
 
     def test_GIVEN_three_beamline_parameters_and_1_and_3_in_mode_WHEN_move_1st_THEN_parameters_in_the_mode_move(
         self,
@@ -781,7 +758,7 @@ class TestBeamlineOnMove(unittest.TestCase):
             beamline_parameter.move_component_count for beamline_parameter in beamline_parameters
         ]
 
-        assert_that(moves, contains_exactly(1, 0, 1), "beamline parameter move counts")
+        assert list(moves) == [1, 0, 1], "beamline parameter move counts"
 
     def test_GIVEN_three_beamline_parameters_and_3_in_mode_WHEN_move_1st_THEN_only_2nd_parameter_moved(
         self,
@@ -794,7 +771,7 @@ class TestBeamlineOnMove(unittest.TestCase):
             beamline_parameter.move_component_count for beamline_parameter in beamline_parameters
         ]
 
-        assert_that(moves, contains_exactly(1, 0, 0), "beamline parameter move counts")
+        assert list(moves) == [1, 0, 0], "beamline parameter move counts"
 
     def test_GIVEN_three_beamline_parameters_in_mode_WHEN_1st_changed_and_move_beamline_THEN_all_move(
         self,
@@ -807,9 +784,12 @@ class TestBeamlineOnMove(unittest.TestCase):
             beamline_parameter.move_component_count for beamline_parameter in beamline_parameters
         ]
 
-        assert_that(moves, contains_exactly(1, 1, 1), "beamline parameter move counts")
+        assert list(moves) == [1, 1, 1], "beamline parameter move counts"
 
-    @parameterized.expand([("s1", 12.132, "theta", 4.012), ("s3", 1.123, "theta", 2.342)])
+    @pytest.mark.parametrize(
+        "param, param_sp, theta, theta_sp",
+        [("s1", 12.132, "theta", 4.012), ("s3", 1.123, "theta", 2.342)],
+    )
     def test_GIVEN_parameter_with_new_sp_WHEN_theta_moved_independently_THEN_parameter_unchanged(
         self, param, param_sp, theta, theta_sp
     ):
@@ -824,9 +804,12 @@ class TestBeamlineOnMove(unittest.TestCase):
 
         param_final_position = bl.parameter(param).rbv
 
-        assert_that(param_init_position, is_(close_to(param_final_position, delta=1e-6)))
+        assert param_init_position == pytest.approx(param_final_position, abs=1e-6, rel=0)
 
-    @parameterized.expand([("s3_gap", 2.452, "theta", 4.012), ("s3_gap", 4.223, "theta", 1.632)])
+    @pytest.mark.parametrize(
+        "param, param_sp, theta, theta_sp",
+        [("s3_gap", 2.452, "theta", 4.012), ("s3_gap", 4.223, "theta", 1.632)],
+    )
     def test_GIVEN_slit_gap_parameter_WHEN_theta_moved_independently_THEN_slit_gap_parameter_unchanged(
         self, param, param_sp, theta, theta_sp
     ):
@@ -841,7 +824,7 @@ class TestBeamlineOnMove(unittest.TestCase):
 
         param_final_position = bl.parameter(param).rbv
 
-        assert_that(param_final_position, is_(close_to(param_init_position, delta=1e-6)))
+        assert param_final_position == pytest.approx(param_init_position, abs=1e-6, rel=0)
 
     def test_GIVEN_parameter_with_mode_init_and_beamline_set_not_to_reinit_on_move_WHEN_in_mode_but_not_at_init_THEN_move_all_param_does_not_reinit(
         self,
@@ -855,8 +838,8 @@ class TestBeamlineOnMove(unittest.TestCase):
 
         beamline.move = 1
 
-        assert_that(beamline.parameter(param_name).sp, is_(sm_angle))
-        assert_that(beamline.parameter(param_name).sp_changed, is_(False))
+        assert beamline.parameter(param_name).sp == sm_angle
+        assert beamline.parameter(param_name).sp_changed is False
 
     def test_GIVEN_parameter_with_mode_init_and_beamline_set_to_reinit_on_move_WHEN_in_mode_but_not_at_init_THEN_move_all_param_does_reinit(
         self,
@@ -871,8 +854,8 @@ class TestBeamlineOnMove(unittest.TestCase):
         beamline.reinit_mode_on_move = True
         beamline.move = 1
 
-        assert_that(beamline.parameter(param_name).sp, is_(init_sm_angle))
-        assert_that(beamline.parameter(param_name).sp_changed, is_(False))
+        assert beamline.parameter(param_name).sp == init_sm_angle
+        assert beamline.parameter(param_name).sp_changed is False
 
 
 class TestBeamlineParameterReadback(unittest.TestCase):
@@ -888,7 +871,7 @@ class TestBeamlineParameterReadback(unittest.TestCase):
 
         result = displacement_parameter.rbv
 
-        assert_that(result, is_(displacement - beam_height))
+        assert result == (displacement - beam_height)
 
     def test_GIVEN_tracking_parameter_WHEN_set_readback_on_component_THEN_call_back_triggered_on_component_change(
         self,
@@ -905,7 +888,7 @@ class TestBeamlineParameterReadback(unittest.TestCase):
         )
 
         listener.assert_called_with(ParameterReadbackUpdate(displacement - beam_height, None, None))
-        assert_that(listener.call_count, is_(2))  # once for beam path and once for physcial move
+        assert listener.call_count == 2
 
     def test_GIVEN_reflection_angle_WHEN_set_readback_on_component_THEN_call_back_triggered_on_component_change(
         self,
@@ -962,7 +945,7 @@ class TestBeamlineParameterReadback(unittest.TestCase):
 
         result = theta.rbv
 
-        assert_that(isnan(result), is_(True), "Should be nan because there is no next component")
+        assert isnan(result) is True, "Should be nan because there is no next component"
 
     def test_GIVEN_theta_with_45_deg_beam_WHEN_next_component_is_along_beam_THEN_value_is_0(self):
         # Given
@@ -981,7 +964,7 @@ class TestBeamlineParameterReadback(unittest.TestCase):
         result = theta.rbv
 
         # Then
-        assert_that(result, is_(0))
+        assert result == 0
 
     def test_GIVEN_theta_with_0_deg_beam_WHEN_next_component_is_at_45_THEN_value_is_22_5(self):
         height_above_beam = 10
@@ -998,7 +981,7 @@ class TestBeamlineParameterReadback(unittest.TestCase):
 
         result = theta.rbv
 
-        assert_that(result, is_(expected_theta))
+        assert result == expected_theta
 
     def test_GIVEN_position_parameter_WHEN_updating_displacement_with_alarms_on_component_THEN_parameter_is_in_alarm_and_propagates_alarm(
         self,
@@ -1102,7 +1085,7 @@ class TestBeamlineParameterReadback(unittest.TestCase):
 
         listener.assert_called_with(ParameterReadbackUpdate(True, alarm_severity, alarm_status))
         #  once for beam path update and once for physical move update
-        assert_that(listener.call_count, is_(2))
+        assert listener.call_count == 2
         self.assertEqual(in_beam_parameter.alarm_severity, alarm_severity)
         self.assertEqual(in_beam_parameter.alarm_status, alarm_status)
 
@@ -1165,9 +1148,7 @@ class TestBeamlineThetaComponentWhenDisabled(unittest.TestCase):
         theta.sp = 22.5
         result = detector.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
 
-        assert_that(
-            result, is_(close_to(-10.0, 1e-6))
-        )  # the beam is now above the current position. The beam line parameter needs to be triggered to make is move
+        assert result == pytest.approx(-10.0, abs=1e-6, rel=0)
 
     def test_GIVEN_theta_with_0_deg_beam_and_next_component_in_beam_is_not_disabled_WHEN_set_theta_to_45_THEN_component_sp_is_not_altered(
         self,
@@ -1185,7 +1166,7 @@ class TestBeamlineThetaComponentWhenDisabled(unittest.TestCase):
         theta.sp = 22.5
         result = detector.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
 
-        assert_that(result, is_(close_to(0, 1e-6)))
+        assert result == pytest.approx(0, abs=1e-6, rel=0)
 
     def test_GIVEN_theta_with_0_deg_beam_and_next_two_component_in_beam_and_are_disabled_WHEN_set_theta_to_45_THEN_first_component_altered_second_one_not(
         self,
@@ -1207,8 +1188,8 @@ class TestBeamlineThetaComponentWhenDisabled(unittest.TestCase):
         result1 = detector.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
         result2 = detector2.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
 
-        assert_that(result1, is_(close_to(-10, 1e-6)))
-        assert_that(result2, is_(close_to(0, 1e-6)))
+        assert result1 == pytest.approx(-10, abs=1e-6, rel=0)
+        assert result2 == pytest.approx(0, abs=1e-6, rel=0)
 
     def test_GIVEN_theta_with_0_deg_beam_and_next_first_component_out_of_beam_second_in_beam_and_are_disabled_WHEN_set_theta_to_45_THEN_first_component_not_altered_second_one_is(
         self,
@@ -1232,8 +1213,8 @@ class TestBeamlineThetaComponentWhenDisabled(unittest.TestCase):
         result1 = detector.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
         result2 = detector2.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
 
-        assert_that(result1, is_(close_to(0, 1e-6)))
-        assert_that(result2, is_(close_to(-20, 1e-6)))
+        assert result1 == pytest.approx(0, abs=1e-6, rel=0)
+        assert result2 == pytest.approx(-20, abs=1e-6, rel=0)
 
 
 class TestInitSetpoints(unittest.TestCase):
@@ -1420,10 +1401,10 @@ class TestMultiChoiceParameter(unittest.TestCase):
 
         result = param.sp_rbv
 
-        assert_that(result, is_(opt1))
+        assert result == opt1
         mock_listener.assert_called_once()
         args = mock_listener.call_args
-        assert_that(args[0][0].value, is_(opt1))
+        assert args[0][0].value == opt1
 
     def test_GIVEN_enum_parameter_WHEN_set_THEN_readback_is_same_as_sp_rbv(self):
         opt1 = "opt1"
@@ -1433,7 +1414,7 @@ class TestMultiChoiceParameter(unittest.TestCase):
 
         result = param.rbv
 
-        assert_that(result, is_(opt1))
+        assert result == opt1
 
     @patch("ReflectometryServer.parameters.param_string_autosave")
     def test_GIVEN_enum_parameter_WHEN_autosaved_THEN_autosaved_value_is_sp_rbv(self, autosave):
@@ -1445,7 +1426,7 @@ class TestMultiChoiceParameter(unittest.TestCase):
 
         result = param.sp_rbv
 
-        assert_that(result, is_(opt2))
+        assert result == opt2
 
     @patch("ReflectometryServer.parameters.param_string_autosave")
     def test_GIVEN_enum_parameter_with_no_options_WHEN_validate_THEN_error(self, autosave):
@@ -1454,7 +1435,7 @@ class TestMultiChoiceParameter(unittest.TestCase):
 
         errors = param.validate([])
 
-        assert_that(errors, has_length(1))
+        assert len(errors) == 1
 
     @patch("ReflectometryServer.parameters.param_string_autosave")
     def test_GIVEN_enum_parameter_with_duplicate_options_WHEN_validate_THEN_error(self, autosave):
@@ -1463,7 +1444,7 @@ class TestMultiChoiceParameter(unittest.TestCase):
 
         errors = param.validate([])
 
-        assert_that(errors, has_length(1))
+        assert len(errors) == 1
 
     def test_GIVEN_enum_parameter_WHEN_set_non_option_THEN_error(self):
         opt1 = "opt1"
@@ -1474,7 +1455,7 @@ class TestMultiChoiceParameter(unittest.TestCase):
         with self.assertRaises(ValueError):
             param.sp = "unknown"
 
-        assert_that(param.sp_rbv, is_("opt1"))
+        assert param.sp_rbv == "opt1"
 
 
 class TestCustomFunctionCall(unittest.TestCase):
@@ -1512,7 +1493,7 @@ class TestCustomFunctionCall(unittest.TestCase):
 
         sleep(0.1)  # wait for thread to run
 
-        assert_that(STATUS_MANAGER.error_log, is_(""))
+        assert STATUS_MANAGER.error_log == ""
 
     def test_GIVEN_parameter_with_function_that_takes_time_WHEN_move_THEN_function_returns_immediately(
         self,
@@ -1528,7 +1509,7 @@ class TestCustomFunctionCall(unittest.TestCase):
 
         param.sp = True
 
-        assert_that(self.myval, is_(None))
+        assert self.myval is None
 
     def test_GIVEN_parameter_with_function_that_causes_an_exception_WHEN_move_THEN_exception_is_put_in_error_log(
         self,
@@ -1546,8 +1527,8 @@ class TestCustomFunctionCall(unittest.TestCase):
 
         sleep(0.1)
 
-        assert_that(STATUS_MANAGER.error_log, contains_string(expected_text))
-        assert_that(STATUS_MANAGER.error_log, contains_string(param_name))
+        assert expected_text in STATUS_MANAGER.error_log
+        assert param_name in STATUS_MANAGER.error_log
 
     def test_GIVEN_parameter_with_function_returns_a_string_WHEN_move_THEN_string_is_put_in_log(
         self,
@@ -1565,7 +1546,7 @@ class TestCustomFunctionCall(unittest.TestCase):
 
         sleep(0.1)
 
-        assert_that(STATUS_MANAGER.error_log, contains_string(expected_text))
+        assert expected_text in STATUS_MANAGER.error_log
 
     def test_GIVEN_Axis_Parameter_WHEN_move_THEN_custom_function_is_called_with_move_to_and_move_from_values(
         self,
@@ -1630,7 +1611,9 @@ class TestCustomFunctionCall(unittest.TestCase):
 
         param.sp = expected_sp
         sleep(0.1)  # wait for thread to run
-        assert_that(mock_axis.sp, is_(close_to(expected_sp + offset, DEFAULT_TEST_TOLERANCE)))
+        assert mock_axis.sp == pytest.approx(
+            expected_sp + offset, abs=DEFAULT_TEST_TOLERANCE, rel=0
+        )
 
     def test_GIVEN_Direct_Parameter_WHEN_constant_correction_applied_THEN_engineering_correction_is_applied_to_init_sp(
         self,
@@ -1647,7 +1630,7 @@ class TestCustomFunctionCall(unittest.TestCase):
                 "myname", mock_axis, engineering_correction=correction, autosave=True
             )
 
-        assert_that(mock_axis.rbv, is_(close_to(param.sp - offset, DEFAULT_TEST_TOLERANCE)))
+        assert mock_axis.rbv == pytest.approx(param.sp - offset, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_Slit_Gap_Parameter_WHEN_move_THEN_custom_function_is_called_with_move_to_and_move_from_values(
         self,
@@ -1724,8 +1707,8 @@ class TestReadonlyParameters(unittest.TestCase):
     def test_GIVEN_incoming_beam_has_changed_but_not_moved_THEN_outgoing_beam_param_sp_rbv_is_not_updated(
         self,
     ):
-        assert_that(self.displacement_angle.sp, is_(0))
-        assert_that(self.displacement_height.sp, is_(0))
+        assert self.displacement_angle.sp == 0
+        assert self.displacement_height.sp == 0
         expected_angle = 0
         expected_y = 0
 
@@ -1733,14 +1716,14 @@ class TestReadonlyParameters(unittest.TestCase):
         actual_y = self.displacement_height.sp_rbv
         actual_angle = self.displacement_angle.sp_rbv
 
-        assert_that(actual_y, is_(close_to(expected_y, DEFAULT_TEST_TOLERANCE)))
-        assert_that(actual_angle, is_(expected_angle))
+        assert actual_y == pytest.approx(expected_y, abs=DEFAULT_TEST_TOLERANCE, rel=0)
+        assert actual_angle == expected_angle
 
     def test_GIVEN_incoming_beam_has_changed_WHEN_moving_THEN_outgoing_beam_param_sp_is_updated(
         self,
     ):
-        assert_that(self.displacement_angle.sp, is_(0))
-        assert_that(self.displacement_height.sp, is_(0))
+        assert self.displacement_angle.sp == 0
+        assert self.displacement_height.sp == 0
         expected_angle = self.updated_angle
         expected_y = self.updated_y
 
@@ -1748,15 +1731,15 @@ class TestReadonlyParameters(unittest.TestCase):
         actual_y = self.displacement_height.sp
         actual_angle = self.displacement_angle.sp
 
-        assert_that(actual_y, is_(close_to(expected_y, DEFAULT_TEST_TOLERANCE)))
-        assert_that(actual_angle, is_(expected_angle))
+        assert actual_y == pytest.approx(expected_y, abs=DEFAULT_TEST_TOLERANCE, rel=0)
+        assert actual_angle == expected_angle
 
     def test_GIVEN_incoming_beam_has_changed_WHEN_moving_THEN_outgoing_beam_param_sp_rbv_is_updated(
         self,
     ):
         initial_value = 0
-        assert_that(self.displacement_angle.sp, is_(initial_value))
-        assert_that(self.displacement_height.sp, is_(initial_value))
+        assert self.displacement_angle.sp == initial_value
+        assert self.displacement_height.sp == initial_value
         expected_angle = self.updated_angle
         expected_y = self.updated_y
 
@@ -1764,8 +1747,8 @@ class TestReadonlyParameters(unittest.TestCase):
         actual_y = self.displacement_height.sp_rbv
         actual_angle = self.displacement_angle.sp_rbv
 
-        assert_that(actual_y, is_(close_to(expected_y, DEFAULT_TEST_TOLERANCE)))
-        assert_that(actual_angle, is_(expected_angle))
+        assert actual_y == pytest.approx(expected_y, abs=DEFAULT_TEST_TOLERANCE, rel=0)
+        assert actual_angle == expected_angle
 
 
 if __name__ == "__main__":

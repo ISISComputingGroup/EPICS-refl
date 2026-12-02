@@ -1,12 +1,12 @@
 import unittest
 
-from hamcrest import *
 from server_common.channel_access import AlarmSeverity, AlarmStatus
 
 from ReflectometryServer.beamline import Beamline, BeamlineMode
 from ReflectometryServer.ChannelAccess.driver_utils import DriverParamHelper
 from ReflectometryServer.ChannelAccess.pv_manager import PVManager
 from ReflectometryServer.parameters import EnumParameter, ParameterUpdateBase
+from ReflectometryServer.test_modules.utils import contains_in_any_order
 
 
 class TestDriverUtils(unittest.TestCase):
@@ -27,16 +27,16 @@ class TestDriverUtils(unittest.TestCase):
     def test_GIVEN_enum_param_WHEN_set_from_pv_THEN_parameter_is_set(self):
         self.driver_helper.param_write("{}:SP".format(self.pvname), self.index_of_opt1)
 
-        assert_that(self.param.sp, is_(self.opt1))
+        assert self.param.sp == self.opt1
 
     def test_GIVEN_enum_param_WHEN_get_monitor_updates_THEN_all_pvs_and_values_returned(self):
         result = list(self.driver_helper.get_param_monitor_updates())
 
         pvname = self.pvname
         index_of_opt1 = self.index_of_opt1
-        assert_that(
+        assert contains_in_any_order(
             result,
-            contains_inanyorder(
+            [
                 ("{}".format(pvname), index_of_opt1, None, None),
                 ("{}:SP".format(pvname), index_of_opt1, AlarmSeverity.No, AlarmSeverity.No),
                 ("{}:SP:RBV".format(pvname), index_of_opt1, AlarmSeverity.No, AlarmSeverity.No),
@@ -51,7 +51,7 @@ class TestDriverUtils(unittest.TestCase):
                 ("{}:RBV:AT_SP".format(pvname), True, AlarmSeverity.No, AlarmSeverity.No),
                 ("{}:LOCKED".format(pvname), False, AlarmSeverity.No, AlarmSeverity.No),
                 ("{}:READ_ONLY".format(pvname), False, AlarmSeverity.No, AlarmSeverity.No),
-            ),
+            ],
         )
 
     def test_GIVEN_enum_param_WHEN_update_event_processed_using_get_param_update_from_event_THEN_fields_(
@@ -67,10 +67,10 @@ class TestDriverUtils(unittest.TestCase):
             )
         )
 
-        assert_that(result_name, is_(self.pvname))
-        assert_that(result_value, is_(self.index_of_opt1))
-        assert_that(result_severity, is_(expected_severity))
-        assert_that(result_status, is_(expected_status))
+        assert result_name == self.pvname
+        assert result_value == self.index_of_opt1
+        assert result_severity == expected_severity
+        assert result_status == expected_status
 
     def test_GIVEN_enum_param_WHEN_update_event_processed_using_get_param_update_from_event_with_to_large_status_indexTHEN_index_capped_at_15(
         self,
@@ -85,10 +85,10 @@ class TestDriverUtils(unittest.TestCase):
             )
         )
 
-        assert_that(result_name, is_(self.pvname))
-        assert_that(result_value, is_(self.index_of_opt1))
-        assert_that(result_severity, is_(expected_severity))
-        assert_that(int(result_status), is_(15))
+        assert result_name == self.pvname
+        assert result_value == self.index_of_opt1
+        assert result_severity == expected_severity
+        assert int(result_status) == 15
 
     def test_GIVEN_enum_param_WHEN_update_event_processed_using_get_param_update_from_event_and_value_is_not_in_enum_THEN_value_is_set_to_minus_one_and_error_in_alarms(
         self,
@@ -103,10 +103,10 @@ class TestDriverUtils(unittest.TestCase):
             )
         )
 
-        assert_that(result_name, is_(self.pvname))
-        assert_that(result_value, is_(-1))
-        assert_that(result_severity, is_(expected_severity))
-        assert_that(result_status, is_(expected_status))
+        assert result_name == self.pvname
+        assert result_value == (-1)
+        assert result_severity == expected_severity
+        assert result_status == expected_status
 
     def test_GIVEN_enum_param_WHEN_update_event_processed_using_get_param_update_from_event_and_value_is_None_THEN_value_is_set_to_minus_one_and_error_in_alarms(
         self,
@@ -121,10 +121,10 @@ class TestDriverUtils(unittest.TestCase):
             )
         )
 
-        assert_that(result_name, is_(self.pvname))
-        assert_that(result_value, is_(-1))
-        assert_that(result_severity, is_(expected_severity))
-        assert_that(result_status, is_(expected_status))
+        assert result_name == self.pvname
+        assert result_value == (-1)
+        assert result_severity == expected_severity
+        assert result_status == expected_status
 
 
 if __name__ == "__main__":

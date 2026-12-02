@@ -1,8 +1,7 @@
 import unittest
+from unittest.mock import Mock, patch
 
-from hamcrest import *
-from mock import Mock, patch
-from parameterized import parameterized
+import pytest
 
 from ReflectometryServer.axis import DirectCalcAxis, InitUpdate, ParkingSequenceUpdate
 from ReflectometryServer.beam_path_calc import InBeamManager
@@ -11,7 +10,7 @@ from ReflectometryServer.geometry import ChangeAxis
 from ReflectometryServer.test_modules.utils import no_autosave
 
 
-class TestInBeamManager(unittest.TestCase):
+class TestInBeamManager:
     def set_up_beam_manager(
         self,
         current_parking_axis,
@@ -69,8 +68,12 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(False)
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis + 1))
+        assert beam_manager_sp.parking_index == (current_parking_axis + 1)
 
+    @patch(
+        "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
+        new=Mock(return_value=None),
+    )
     def test_GIVEN_in_beam_manager_with_one_axis_parking_starting_at_first_park_postion_WHEN_axis_finishing_sequence_THEN_beam_manager_sp_sequence_is_updated(
         self,
     ):
@@ -82,7 +85,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(False)
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis + 1))
+        assert beam_manager_sp.parking_index == (current_parking_axis + 1)
 
     def test_GIVEN_in_beam_manager_with_one_axis_parking_starting_at_last_park_postion_WHEN_axis_finishing_sequence_THEN_beam_manager_sp_sequence_is_not_updated_updated(
         self,
@@ -97,7 +100,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(False)
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis))
+        assert beam_manager_sp.parking_index == current_parking_axis
 
     def test_GIVEN_in_beam_manager_with_one_axis_component_unparking_WHEN_axis_finishing_sequence_THEN_beam_manager_sp_sequence_is_updated(
         self,
@@ -108,7 +111,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(True)
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis - 1))
+        assert beam_manager_sp.parking_index == (current_parking_axis - 1)
 
     def test_GIVEN_in_beam_manager_with_one_axis_component_unparking_last_step_WHEN_axis_finishing_sequence_THEN_beam_manager_sp_sequence_is_updated_to_None(
         self,
@@ -121,7 +124,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(True)
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(None))
+        assert beam_manager_sp.parking_index is None
 
     def test_GIVEN_in_beam_manager_with_one_axis_component_unparking_at_end_of_sequence_WHEN_axis_finishing_sequence_THEN_beam_manager_sp_sequence_is_not_updated(
         self,
@@ -134,7 +137,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(True)
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(None))
+        assert beam_manager_sp.parking_index is None
 
     def test_GIVEN_in_beam_manager_with_one_axis_WHEN_axis_finishing_at_different_sequence_index_THEN_beam_manager_sp_sequence_is_not_updated(
         self,
@@ -147,7 +150,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(True)
         axis[0].parking_index = current_parking_axis + 1
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis))
+        assert beam_manager_sp.parking_index == current_parking_axis
 
     def test_GIVEN_in_beam_manager_with_one_axis_WHEN_axis_finishing_un_parked_THEN_beam_manager_sp_sequence_is_not_updated(
         self,
@@ -159,7 +162,7 @@ class TestInBeamManager(unittest.TestCase):
 
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis))
+        assert beam_manager_sp.parking_index == current_parking_axis
 
     def test_GIVEN_in_beam_manager_with_two_axis_WHEN_one_axis_at_end_one_not_THEN_beam_manager_sp_sequence_is_not_updated(
         self,
@@ -176,7 +179,7 @@ class TestInBeamManager(unittest.TestCase):
         axis[0].parking_index = None
         axis[1].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis))
+        assert beam_manager_sp.parking_index == current_parking_axis
 
     def test_GIVEN_in_beam_manager_with_two_axis_WHEN_one_axis_at_end_one_not_other_way_round_THEN_beam_manager_sp_sequence_is_not_updated(
         self,
@@ -193,7 +196,7 @@ class TestInBeamManager(unittest.TestCase):
         axis[1].parking_index = None
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis))
+        assert beam_manager_sp.parking_index == current_parking_axis
 
     @no_autosave
     def test_GIVEN_in_beam_manager_with_two_axis_WHEN_both_axis_at_end_THEN_beam_manager_sp_sequence_is_updated(
@@ -211,7 +214,7 @@ class TestInBeamManager(unittest.TestCase):
         axis[1].parking_index = current_parking_axis
         axis[0].parking_index = current_parking_axis
 
-        assert_that(beam_manager_sp.parking_index, is_(current_parking_axis + 1))
+        assert beam_manager_sp.parking_index == (current_parking_axis + 1)
 
     def test_GIVEN_in_beam_manager_is_in_WHEN_set_out_THEN_goes_to_first_parking_sequence(self):
         current_parking_axis = None
@@ -220,7 +223,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(False)
         result = beam_manager_sp.parking_index
 
-        assert_that(result, is_(0))
+        assert result == 0
 
     def test_GIVEN_in_beam_manager_is_already_out_WHEN_set_out_THEN_parking_sequence_not_reset(
         self,
@@ -231,9 +234,9 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(False)
         result = beam_manager_sp.parking_index
 
-        assert_that(result, is_(current_parking_axis))
+        assert result == current_parking_axis
 
-    @parameterized.expand([([5],), ([2],)])
+    @pytest.mark.parametrize("park_sequence_count", [[5], [2]])
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
         new=Mock(return_value=None),
@@ -250,7 +253,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(True)
         result = beam_manager_sp.parking_index
 
-        assert_that(result, is_(park_sequence_count[0] - 2))
+        assert result == (park_sequence_count[0] - 2)
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -269,7 +272,7 @@ class TestInBeamManager(unittest.TestCase):
         beam_manager_sp.set_is_in_beam(True)
         result = beam_manager_sp.parking_index
 
-        assert_that(result, is_(None))
+        assert result is None
 
     @patch("ReflectometryServer.beam_path_calc.parking_index_autosave")
     def test_GIVEN_sequence_WHEN_changes_parking_index_THEN_parking_index_auto_saved(
@@ -291,15 +294,13 @@ class TestInBeamManager(unittest.TestCase):
     def test_GIVEN_in_beam_manager_with_two_axis_with_sequences_of_different_lengths_WHEN_init_THEN_config_error(
         self,
     ):
-        assert_that(
-            calling(self.set_up_beam_manager).with_args(
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            self.set_up_beam_manager(
                 None,
                 axis_park_indexs=[None, None],
                 axis_park_sequence_counts=[2, 3],
                 number_of_axes=2,
-            ),
-            raises(BeamlineConfigurationInvalidException),
-        )
+            )
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -319,7 +320,7 @@ class TestInBeamManager(unittest.TestCase):
 
         beam_path_set_point._on_at_parking_sequence_position(ParkingSequenceUpdate(2))
 
-        assert_that(axis.parking_index, is_(unchanged_value))
+        assert axis.parking_index == unchanged_value
 
 
 if __name__ == "__main__":

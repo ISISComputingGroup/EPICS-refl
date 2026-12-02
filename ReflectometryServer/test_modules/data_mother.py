@@ -3,9 +3,9 @@ SimpleObservable data and classes.
 """
 
 from math import cos, radians, sin, tan
+from unittest.mock import Mock
 
 import numpy as np
-from mock import Mock
 from server_common.channel_access import AlarmSeverity, AlarmStatus
 from server_common.observable import observable
 

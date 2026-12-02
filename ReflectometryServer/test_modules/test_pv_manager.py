@@ -1,6 +1,5 @@
 import unittest
 
-from hamcrest import *
 from server_common.utilities import convert_from_json, dehex_and_decompress
 
 from ReflectometryServer.beamline import Beamline, BeamlineMode
@@ -36,7 +35,7 @@ class TestDriverUtils(unittest.TestCase):
         pv_definition = pvmanager.PVDB[PARAM_INFO_LOOKUP[BeamlineParameterGroup.COLLIMATION_PLANE]]
         pv_value = convert_from_json(dehex_and_decompress(pv_definition["value"]))
 
-        assert_that(pv_value[0], has_entry("characteristic_value", expected_characteristic_value))
+        assert pv_value[0]["characteristic_value"] == expected_characteristic_value
 
     def test_GIVEN_axis_param_with_NO_characteristic_value_WHEN_create_beamline_THEN_param_info_contains_empty_value(
         self,
@@ -47,7 +46,7 @@ class TestDriverUtils(unittest.TestCase):
         pv_definition = pvmanager.PVDB[PARAM_INFO_LOOKUP[BeamlineParameterGroup.COLLIMATION_PLANE]]
         pv_value = convert_from_json(dehex_and_decompress(pv_definition["value"]))
 
-        assert_that(pv_value[0], has_entry("characteristic_value", ""))
+        assert pv_value[0]["characteristic_value"] == ""
 
     def test_GIVEN_axis_param_with_description_WHEN_create_beamline_THEN_param_info_contains_description(
         self,
@@ -61,7 +60,7 @@ class TestDriverUtils(unittest.TestCase):
         pv_definition = pvmanager.PVDB[PARAM_INFO_LOOKUP[BeamlineParameterGroup.COLLIMATION_PLANE]]
         pv_value = convert_from_json(dehex_and_decompress(pv_definition["value"]))
 
-        assert_that(pv_value[0], has_entry("description", expected_description))
+        assert pv_value[0]["description"] == expected_description
 
     def test_GIVEN_axis_param_with_sp_mirrors_rbv_WHEN_create_beamline_THEN_sp_no_action_disp_is_1(
         self,
@@ -74,7 +73,7 @@ class TestDriverUtils(unittest.TestCase):
         pv_definition = pvmanager.PVDB[f"PARAM:{param_name}:SP_NO_ACTION.DISP"]
         pv_value = pv_definition["value"]
 
-        assert_that(pv_value, is_(expected_value))
+        assert pv_value == expected_value
 
 
 if __name__ == "__main__":

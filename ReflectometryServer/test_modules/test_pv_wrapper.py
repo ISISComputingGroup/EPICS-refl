@@ -1,8 +1,7 @@
 import unittest
+from unittest.mock import Mock, patch
 
-from hamcrest import *
-from mock import Mock, patch
-from parameterized import parameterized
+import pytest
 from server_common.channel_access import UnableToConnectToPVException
 
 import ReflectometryServer
@@ -10,6 +9,7 @@ from ReflectometryServer import *
 from ReflectometryServer.ChannelAccess.constants import MOTOR_MOVING_PV
 from ReflectometryServer.pv_wrapper import DEFAULT_SCALE_FACTOR, ProcessMonitorEvents
 from ReflectometryServer.test_modules.data_mother import MockChannelAccess
+from ReflectometryServer.test_modules.utils import contains_in_any_order
 
 FLOAT_TOLERANCE = 1e-9
 
@@ -20,8 +20,8 @@ def _create_pv(pv, suffix):
     return "{}{}{}".format(TEST_PREFIX, pv, suffix)
 
 
-class TestMotorPVWrapper(unittest.TestCase):
-    def setUp(self):
+class TestMotorPVWrapper:
+    def setup_method(self):
         self.motor_name = "MOTOR"
         ReflectometryServer.pv_wrapper.MYPVPREFIX = TEST_PREFIX
         self.sp_pv = _create_pv(self.motor_name, "")
@@ -73,7 +73,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_resolution = self.wrapper.resolution
 
-        self.assertEqual(expected_resolution, actual_resolution)
+        assert expected_resolution == actual_resolution
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_velocity_is_initialised_correctly(
         self,
@@ -83,26 +83,26 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_velocity = self.wrapper.velocity
 
-        self.assertEqual(expected_velocity, actual_velocity)
+        assert expected_velocity == actual_velocity
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_cached_velocity_is_restored(self):
         expected_velocity = self.velo
 
         self.wrapper.initialise()
-        self.assertEqual(self.wrapper.is_moving, False)
+        assert self.wrapper.is_moving is False
 
         self.wrapper.cache_velocity()
 
         self.velo = self.vmax
         self.wrapper.velocity = self.vmax
         set_velocity = self.wrapper.velocity
-        self.assertEqual(set_velocity, expected_velocity)
+        assert set_velocity == expected_velocity
 
         self.wrapper.restore_pre_move_velocity()
 
         self.velo = self.wrapper.velocity
 
-        self.assertEqual(expected_velocity, self.velo)
+        assert expected_velocity == self.velo
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_max_velocity_is_initialised_correctly(
         self,
@@ -112,7 +112,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_max_velocity = self.wrapper.max_velocity
 
-        self.assertEqual(expected_max_velocity, actual_max_velocity)
+        assert expected_max_velocity == actual_max_velocity
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_setpoint_is_initialised_correctly(
         self,
@@ -121,7 +121,7 @@ class TestMotorPVWrapper(unittest.TestCase):
 
         actual_sp = self.wrapper.sp
 
-        self.assertEqual(expected_sp, actual_sp)
+        assert expected_sp == actual_sp
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_readback_is_initialised_correctly(
         self,
@@ -130,7 +130,7 @@ class TestMotorPVWrapper(unittest.TestCase):
 
         actual_rbv = self.wrapper.rbv
 
-        self.assertEqual(expected_rbv, actual_rbv)
+        assert expected_rbv == actual_rbv
 
     def test_GIVEN_base_pv_and_positive_dir_WHEN_creating_motor_pv_wrapper_THEN_backlash_distance_is_initialised_correctly(
         self,
@@ -141,7 +141,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_bdst = self.wrapper.backlash_distance
 
-        self.assertEqual(expected_bdst, actual_bdst)
+        assert expected_bdst == actual_bdst
 
     def test_GIVEN_base_pv_and_negative_dir_WHEN_creating_motor_pv_wrapper_THEN_backlash_distance_is_initialised_correctly(
         self,
@@ -152,7 +152,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_bdst = self.wrapper.backlash_distance
 
-        self.assertEqual(expected_bdst, actual_bdst)
+        assert expected_bdst == actual_bdst
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_backlash_velocity_is_initialised_correctly(
         self,
@@ -162,7 +162,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_bvel = self.wrapper.backlash_velocity
 
-        self.assertEqual(expected_bvel, actual_bvel)
+        assert expected_bvel == actual_bvel
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_high_soft_limit_is_initialised_correctly(
         self,
@@ -172,7 +172,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_hlm = self.wrapper.hlm
 
-        self.assertEqual(expected_hlm, actual_hlm)
+        assert expected_hlm == actual_hlm
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_low_soft_limit_is_initialised_correctly(
         self,
@@ -182,7 +182,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_llm = self.wrapper.llm
 
-        self.assertEqual(expected_llm, actual_llm)
+        assert expected_llm == actual_llm
 
     def test_GIVEN_base_pv_WHEN_creating_motor_pv_wrapper_THEN_direction_is_initialised_correctly(
         self,
@@ -192,7 +192,7 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_dir = self.wrapper.direction
 
-        self.assertEqual(expected_dir, actual_dir)
+        assert expected_dir == actual_dir
 
     def test_GIVEN_base_velocity_is_non_zero_WHEN_initialising_motor_pv_wrapper_THEN_min_velocity_set_to_vbas(
         self,
@@ -204,9 +204,11 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_min_velocity = self.wrapper.min_velocity
 
-        assert_that(expected_min_velocity, is_(close_to(actual_min_velocity, FLOAT_TOLERANCE)))
+        assert expected_min_velocity == pytest.approx(
+            actual_min_velocity, abs=FLOAT_TOLERANCE, rel=0
+        )
 
-    @parameterized.expand([(1,), (8,), (50,), (1000,)])
+    @pytest.mark.parametrize("scale_factor", [1, 8, 50, 1000])
     def test_GIVEN_base_velocity_is_zero_and_scale_factor_is_custom_WHEN_initialising_motor_pv_wrapper_THEN_min_velocity_set_to_custom_fraction_of_vmax(
         self, scale_factor
     ):
@@ -218,7 +220,9 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper_with_custom_scale_level.initialise()
         actual_min_velocity = self.wrapper_with_custom_scale_level.min_velocity
 
-        assert_that(expected_min_velocity, is_(close_to(actual_min_velocity, FLOAT_TOLERANCE)))
+        assert expected_min_velocity == pytest.approx(
+            actual_min_velocity, abs=FLOAT_TOLERANCE, rel=0
+        )
 
     def test_GIVEN_base_velocity_is_zero_and_scale_factor_is_nonsensical_WHEN_initialising_motor_pv_wrapper_THEN_min_velocity_set_to_default_fraction_of_vmax(
         self,
@@ -233,7 +237,9 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper_with_custom_scale_level.initialise()
         actual_min_velocity = self.wrapper_with_custom_scale_level.min_velocity
 
-        assert_that(expected_min_velocity, is_(close_to(actual_min_velocity, FLOAT_TOLERANCE)))
+        assert expected_min_velocity == pytest.approx(
+            actual_min_velocity, abs=FLOAT_TOLERANCE, rel=0
+        )
 
     def test_GIVEN_base_velocity_is_zero_and_scale_factor_is_default_WHEN_initialising_motor_pv_wrapper_THEN_min_velocity_set_to_default_fraction_of_vmax(
         self,
@@ -243,7 +249,9 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper.initialise()
         actual_min_velocity = self.wrapper.min_velocity
 
-        assert_that(expected_min_velocity, is_(close_to(actual_min_velocity, FLOAT_TOLERANCE)))
+        assert expected_min_velocity == pytest.approx(
+            actual_min_velocity, abs=FLOAT_TOLERANCE, rel=0
+        )
 
     def test_GIVEN_base_velocity_is_zero_and_scale_factor_is_zero_WHEN_initialising_motor_pv_wrapper_THEN_min_velocity_set_to_default(
         self,
@@ -257,7 +265,9 @@ class TestMotorPVWrapper(unittest.TestCase):
         self.wrapper_with_custom_scale_level.initialise()
         actual_min_velocity = self.wrapper_with_custom_scale_level.min_velocity
 
-        assert_that(expected_min_velocity, is_(close_to(actual_min_velocity, FLOAT_TOLERANCE)))
+        assert expected_min_velocity == pytest.approx(
+            actual_min_velocity, abs=FLOAT_TOLERANCE, rel=0
+        )
 
 
 class TestJawsAxisPVWrapper(unittest.TestCase):
@@ -375,7 +385,7 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
 
         result = wrapper.backlash_distance
 
-        assert_that(result, is_(0), "Jaws should not have backlash distance")
+        assert result == 0, "Jaws should not have backlash distance"
 
     def test_GIVEN_vbas_not_set_and_jaw_gap_initialised_WHEN_get_minimum_velocity_THEN_minimum_velocity_is_default(
         self,
@@ -386,7 +396,7 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
 
         result = wrapper.min_velocity
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
     def test_GIVEN_soft_limits_not_set_and_jaw_gap_initialised_WHEN_get_limits_THEN_limits_are_infinity(
         self,
@@ -394,8 +404,8 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
         wrapper = JawsGapPVWrapper(self.jaws_name, is_vertical=False, ca=self.mock_ca)
         wrapper.initialise()
 
-        assert_that(wrapper.llm, is_(float("-inf")))
-        assert_that(wrapper.hlm, is_(float("inf")))
+        assert wrapper.llm == float("-inf")
+        assert wrapper.hlm == float("inf")
 
     def test_GIVEN_soft_limits_not_set_and_jaw_centre_initialised_WHEN_get_limits_THEN_limits_are_infinity(
         self,
@@ -403,8 +413,8 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
         wrapper = JawsCentrePVWrapper(self.jaws_name, is_vertical=False, ca=self.mock_ca)
         wrapper.initialise()
 
-        assert_that(wrapper.llm, is_(float("-inf")))
-        assert_that(wrapper.hlm, is_(float("inf")))
+        assert wrapper.llm == float("-inf")
+        assert wrapper.hlm == float("inf")
 
     def test_GIVEN_vbas_set_and_jaw_gap_initialised_WHEN_get_minimum_velocity_THEN_minimum_velocity_is_default(
         self,
@@ -419,7 +429,7 @@ class TestJawsAxisPVWrapper(unittest.TestCase):
 
         result = wrapper.min_velocity
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
 
 class TestAggregateMonitorEvents(unittest.TestCase):
@@ -436,7 +446,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
         self.pme.process_current_triggers()
 
-        assert_that(self.event_arg, is_([expected_value]))
+        assert self.event_arg == [expected_value]
 
     def test_GIVEN_two_events_of_same_type_WHEN_processed_THEN_only_last_event_triggered(self):
         expected_value = "HI"
@@ -445,7 +455,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
         self.pme.process_current_triggers()
 
-        assert_that(self.event_arg, is_([expected_value]))
+        assert self.event_arg == [expected_value]
 
     def test_GIVEN_two_events_of_different_type_WHEN_processed_THEN_both_events_triggered(self):
         expected_value1 = "HI"
@@ -455,7 +465,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
         self.pme.process_current_triggers()
 
-        assert_that(self.event_arg, contains_inanyorder(expected_value1, expected_value2))
+        assert contains_in_any_order(self.event_arg, [expected_value1, expected_value2])
 
     def test_GIVEN_two_events_of_different_type_WHEN_processed_one_has_exception_THEN_only_non_exception_events_triggered(
         self,
@@ -469,7 +479,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
         self.pme.process_current_triggers()
 
-        assert_that(self.event_arg, contains_inanyorder(expected_value1, expected_value2))
+        assert contains_in_any_order(self.event_arg, [expected_value1, expected_value2])
 
     def test_GIVEN_one_event_WHEN_processed_THEN_loop_is_terminated(self):
         expected_value = "HI"
@@ -477,7 +487,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
         self.pme.process_triggers_loop()
 
-        assert_that(self.event_arg, is_([expected_value]))
+        assert self.event_arg == [expected_value]
 
     def test_GIVEN_one_event_WHEN_added_THEN_event_is_processed(self):
         expected_value = "HI"
@@ -485,7 +495,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
         self.pme.process_triggers_loop()
 
-        assert_that(self.event_arg, is_([expected_value]))
+        assert self.event_arg == [expected_value]
 
     def test_GIVEN_nothing_WHEN_one_event_wait_then_second_event_THEN_events_are_both_processed(
         self,
@@ -497,7 +507,7 @@ class TestAggregateMonitorEvents(unittest.TestCase):
 
             self.pme.process_triggers_loop()
 
-            assert_that(self.event_arg, is_([expected_value]))
+            assert self.event_arg == [expected_value]
             self.event_arg = []
 
     @patch("ReflectometryServer.pv_wrapper.ChannelAccess")
@@ -526,4 +536,4 @@ class TestAggregateMonitorEvents(unittest.TestCase):
         self.pme.add_trigger(self.event, expected_value, start_processing=False)
 
         self.pme.process_triggers_loop()
-        assert_that(self.event_arg, is_([expected_value]))
+        assert self.event_arg == [expected_value]

@@ -1,8 +1,7 @@
 import unittest
+from unittest.mock import Mock
 
-from hamcrest import *
-from mock import Mock
-from parameterized import parameterized
+import pytest
 
 from ReflectometryServer import *
 from ReflectometryServer import ChangeAxis
@@ -15,15 +14,15 @@ from ReflectometryServer.test_modules.data_mother import (
 from ReflectometryServer.test_modules.utils import create_parameter_with_initial_value
 
 
-class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
+class TestCurrentMotorPositionParametersToEven_inDriver:
     """
     Test for setting the current motor position
     """
 
-    def setUp(self):
+    def setup_method(self):
         self.set_position_to = None
 
-    @parameterized.expand([(0,), (1,)])
+    @pytest.mark.parametrize("beam_path_height", [0, 1])
     def test_GIVEN_tracking_beamline_parameter_and_component_WHEN_set_position_to_THEN_component_has_set_position_on(
         self, beam_path_height
     ):
@@ -46,10 +45,10 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
 
         parameter.define_current_value_as.new_value_sp_rbv = position_to_set
 
-        assert_that(self.set_position_to.new_position, is_(expected_position))
-        assert_that(self.set_position_to.change_axis, is_(ChangeAxis.POSITION))
+        assert self.set_position_to.new_position == expected_position
+        assert self.set_position_to.change_axis == ChangeAxis.POSITION
 
-    @parameterized.expand([(0,), (1,)])
+    @pytest.mark.parametrize("beam_path_angle", [0, 1])
     def test_GIVEN_angle_beamline_parameter_and_reflecting_component_WHEN_set_position_to_THEN_component_has_set_position_on(
         self, beam_path_angle
     ):
@@ -67,10 +66,10 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
 
         parameter.define_current_value_as.new_value_sp_rbv = position_to_set
 
-        assert_that(self.set_position_to.new_position, is_(expected_position))
-        assert_that(self.set_position_to.change_axis, is_(ChangeAxis.ANGLE))
+        assert self.set_position_to.new_position == expected_position
+        assert self.set_position_to.change_axis == ChangeAxis.ANGLE
 
-    @parameterized.expand([(0,), (1,)])
+    @pytest.mark.parametrize("beam_path_angle", [0, 1])
     def test_GIVEN_angle_beamline_parameter_and_tilting_component_WHEN_set_position_to_THEN_component_has_set_position_on(
         self, beam_path_angle
     ):
@@ -88,8 +87,8 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
 
         parameter.define_current_value_as.new_value_sp_rbv = position_to_set
 
-        assert_that(self.set_position_to.new_position, is_(expected_position))
-        assert_that(self.set_position_to.change_axis, is_(ChangeAxis.ANGLE))
+        assert self.set_position_to.new_position == expected_position
+        assert self.set_position_to.change_axis == ChangeAxis.ANGLE
 
     def test_GIVEN_angle_beamline_parameter_and_theta_component_WHEN_set_position_to_THEN_error(
         self,
@@ -99,7 +98,7 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
         component.add_angle_to(detector)
         parameter = AxisParameter("param", component, ChangeAxis.ANGLE)
 
-        assert_that(parameter.define_current_value_as, is_(None))
+        assert parameter.define_current_value_as is None
 
     def test_GIVEN_beamline_parameter_and_DirectParameter_component_WHEN_set_position_to_THEN_component_has_set_position_on(
         self,
@@ -121,7 +120,7 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
     def test_GIVEN_InOutParameter_WHEN_get_set_position_to_THEN_it_is_none(self):
         parameter = InBeamParameter("param", Component("comp", PositionAndAngle(0, 0, 0)))
 
-        assert_that(parameter.define_current_value_as, is_(None))
+        assert parameter.define_current_value_as is None
 
     def test_GIVEN_tracking_beamline_parameter_and_component_WHEN_set_position_to_THEN_component_and_parameter_set_points_are_new_values_motor_is_not_moved(
         self,
@@ -138,13 +137,12 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
 
         parameter.define_current_value_as.new_value_sp_rbv = expected_position
 
-        assert_that(
-            component.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam(),
-            is_(expected_position),
-            "component setpoint",
-        )
-        assert_that(parameter.sp, is_(expected_position), "Parameter setpoint")
-        assert_that(parameter.sp_rbv, is_(expected_position), "Parameter setpoint read back")
+        assert (
+            component.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
+            == expected_position
+        ), "component setpoint"
+        assert parameter.sp == expected_position, "Parameter setpoint"
+        assert parameter.sp_rbv == expected_position, "Parameter setpoint read back"
         move_listener.assert_not_called()
 
     def test_GIVEN_angle_beamline_parameter_and_component_WHEN_set_position_to_THEN_component_and_parameter_set_points_are_new_values(
@@ -160,13 +158,12 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
 
         parameter.define_current_value_as.new_value_sp_rbv = expected_position
 
-        assert_that(
-            component.beam_path_set_point.axis[ChangeAxis.ANGLE].get_relative_to_beam(),
-            is_(expected_position),
-            "component setpoint",
-        )
-        assert_that(parameter.sp, is_(expected_position), "Parameter setpoint")
-        assert_that(parameter.sp_rbv, is_(expected_position), "Parameter setpoint read back")
+        assert (
+            component.beam_path_set_point.axis[ChangeAxis.ANGLE].get_relative_to_beam()
+            == expected_position
+        ), "component setpoint"
+        assert parameter.sp == expected_position, "Parameter setpoint"
+        assert parameter.sp_rbv == expected_position, "Parameter setpoint read back"
 
     def test_GIVEN_beamline_parameter_and_DirectParameter_component_WHEN_set_position_to_THEN_setpoint_is_set_to_new_position(
         self,
@@ -185,12 +182,10 @@ class TestCurrentMotorPositionParametersToEven_inDriver(unittest.TestCase):
 
         parameter.define_current_value_as.new_value_sp_rbv = expected_position
 
-        assert_that(parameter.sp, is_(expected_position))
-        assert_that(parameter.sp_rbv, is_(expected_position))
-        assert_that(
-            mock_jaws_wrapper.last_set_point_set,
-            is_(expected_mock_jaws_wrapper_value),
-            "sp should not be set",
+        assert parameter.sp == expected_position
+        assert parameter.sp_rbv == expected_position
+        assert mock_jaws_wrapper.last_set_point_set == expected_mock_jaws_wrapper_value, (
+            "sp should not be set"
         )
 
 
@@ -212,7 +207,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
             DefineValueAsEvent(expected_position, ChangeAxis.POSITION)
         )
 
-        assert_that(mock_axis.set_position_as_value, is_(expected_position))
+        assert mock_axis.set_position_as_value == expected_position
 
     def test_GIVEN_displacement_driver_with_engineering_correction_WHEN_receive_set_position_as_event_for_positionset_THEN_motor_position_is_set_with_correction(
         self,
@@ -233,7 +228,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
             DefineValueAsEvent(expected_position, ChangeAxis.POSITION)
         )
 
-        assert_that(mock_axis.set_position_as_value, is_(expected_position + correction))
+        assert mock_axis.set_position_as_value == (expected_position + correction)
 
     def test_GIVEN_displacement_driver_no_engineering_correction_WHEN_receive_set_angle_as_event_for_position_set_THEN_motor_position_is_not_set(
         self,
@@ -248,7 +243,7 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
             DefineValueAsEvent(expected_position, ChangeAxis.ANGLE)
         )
 
-        assert_that(mock_axis.set_position_as_value, is_(None))
+        assert mock_axis.set_position_as_value is None
 
     def test_GIVEN_angle_driver_no_engineering_correction_WHEN_receive_set_angle_as_event_for_positionset_THEN_motor_position_is_set(
         self,
@@ -263,4 +258,4 @@ class TestCurrentMotorPositionEventsToMotor(unittest.TestCase):
             DefineValueAsEvent(expected_position, ChangeAxis.ANGLE)
         )
 
-        assert_that(mock_axis.set_position_as_value, is_(expected_position))
+        assert mock_axis.set_position_as_value == expected_position

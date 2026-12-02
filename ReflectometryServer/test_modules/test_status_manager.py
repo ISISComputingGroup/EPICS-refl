@@ -1,14 +1,13 @@
-import unittest
+from unittest.mock import Mock
 
-from mock import Mock
-from parameterized import parameterized
+import pytest
 from pcaspy import Severity
 
 from ReflectometryServer.server_status_manager import STATUS, ProblemInfo, _ServerStatusManager
 
 
-class TestStatusManager(unittest.TestCase):
-    def setUp(self):
+class TestStatusManager:
+    def setup_method(self):
         self.status_manager = _ServerStatusManager()
         self.status_manager._initialising = False
 
@@ -17,14 +16,14 @@ class TestStatusManager(unittest.TestCase):
 
         actual = self.status_manager.status
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_initial_state_WHEN_reading_server_problems_THEN_list_is_blank(self):
         expected = {}
 
         actual = self.status_manager.active_errors
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_major_severity_WHEN_new_problem_occurs_THEN_new_error_added_as_key_with_source_as_value(
         self,
@@ -38,9 +37,9 @@ class TestStatusManager(unittest.TestCase):
         self.status_manager.update_active_problems(problem)
         actual = self.status_manager.active_errors
 
-        self.assertEqual(expected, actual)
-        self.assertEqual({}, self.status_manager.active_warnings)
-        self.assertEqual({}, self.status_manager.active_other_problems)
+        assert expected == actual
+        assert {} == self.status_manager.active_warnings
+        assert {} == self.status_manager.active_other_problems
 
     def test_GIVEN_minor_severity_WHEN_new_problem_occurs_THEN_new_warning_added_as_key_with_source_as_value(
         self,
@@ -54,9 +53,9 @@ class TestStatusManager(unittest.TestCase):
         self.status_manager.update_active_problems(problem)
         actual = self.status_manager.active_warnings
 
-        self.assertEqual({}, self.status_manager.active_errors)
-        self.assertEqual(expected, actual)
-        self.assertEqual({}, self.status_manager.active_other_problems)
+        assert {} == self.status_manager.active_errors
+        assert expected == actual
+        assert {} == self.status_manager.active_other_problems
 
     def test_GIVEN_unknown_severity_WHEN_new_problem_occurs_THEN_new_other_problem_added_as_key_with_source_as_value(
         self,
@@ -70,9 +69,9 @@ class TestStatusManager(unittest.TestCase):
         self.status_manager.update_active_problems(problem)
         actual = self.status_manager.active_other_problems
 
-        self.assertEqual({}, self.status_manager.active_errors)
-        self.assertEqual({}, self.status_manager.active_warnings)
-        self.assertEqual(expected, actual)
+        assert {} == self.status_manager.active_errors
+        assert {} == self.status_manager.active_warnings
+        assert expected == actual
 
     def test_GIVEN_new_source_WHEN_known_problem_occurs_THEN_problem_entry_modified_by_adding_another_source(
         self,
@@ -91,7 +90,7 @@ class TestStatusManager(unittest.TestCase):
         )
         actual = self.status_manager.active_errors
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_known_source_WHEN_new_problem_occurs_THEN_new_problem_added_as_key_with_source_as_value(
         self,
@@ -110,7 +109,7 @@ class TestStatusManager(unittest.TestCase):
         )
         actual = self.status_manager.active_errors
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_known_source_WHEN_known_problem_occurs_THEN_problem_not_added_again(self):
         problem_description = "problem_description"
@@ -123,7 +122,7 @@ class TestStatusManager(unittest.TestCase):
         self.status_manager.update_active_problems(problem)
         actual = self.status_manager.active_errors
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_non_empty_list_of_problems_WHEN_server_status_cleared_THEN_all_problems_are_cleared(
         self,
@@ -139,11 +138,12 @@ class TestStatusManager(unittest.TestCase):
 
         self.status_manager.clear_all()
 
-        self.assertEqual(expected, self.status_manager.active_errors)
-        self.assertEqual(expected, self.status_manager.active_warnings)
-        self.assertEqual(expected, self.status_manager.active_other_problems)
+        assert expected == self.status_manager.active_errors
+        assert expected == self.status_manager.active_warnings
+        assert expected == self.status_manager.active_other_problems
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "problem_severity_1, problem_severity_2, expected",
         [
             (Severity.MAJOR_ALARM, Severity.MAJOR_ALARM, STATUS.ERROR),
             (Severity.MAJOR_ALARM, Severity.MINOR_ALARM, STATUS.ERROR),
@@ -151,7 +151,7 @@ class TestStatusManager(unittest.TestCase):
             (Severity.MINOR_ALARM, Severity.MINOR_ALARM, STATUS.WARNING),
             (Severity.MINOR_ALARM, Severity.INVALID_ALARM, STATUS.WARNING),
             (Severity.INVALID_ALARM, Severity.INVALID_ALARM, STATUS.UNKNOWN),
-        ]
+        ],
     )
     def test_GIVEN_different_severity_levels_WHEN_adding_problems_THEN_server_status_reflects_highest_severity(
         self, problem_severity_1, problem_severity_2, expected
@@ -166,14 +166,14 @@ class TestStatusManager(unittest.TestCase):
         self.status_manager.update_active_problems(problem_2)
         actual = self.status_manager.status
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_initial_state_WHEN_error_log_THEN_list_is_blank(self):
         expected = []
 
         actual = self.status_manager._error_log
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_WHEN_error_messages_added_THEN_messages_contained_in_log_list(self):
         message_1 = "error_log_message"
@@ -184,7 +184,7 @@ class TestStatusManager(unittest.TestCase):
 
         actual = self.status_manager._error_log
 
-        self.assertEqual(expected, actual)
+        assert expected == actual
 
     def test_GIVEN_error_log_not_empty_WHEN_status_cleared_THEN_error_log_is_emptied(self):
         message_1 = "error_log_message"
@@ -196,4 +196,4 @@ class TestStatusManager(unittest.TestCase):
         self.status_manager.clear_all()
         actual = self.status_manager._error_log
 
-        self.assertEqual(expected, actual)
+        assert expected == actual

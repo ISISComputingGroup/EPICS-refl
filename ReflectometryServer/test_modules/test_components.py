@@ -1,10 +1,9 @@
 import unittest
 from math import isnan, radians, tan
+from unittest.mock import Mock, call, patch
 
+import pytest
 from CaChannel._ca import AlarmSeverity
-from hamcrest import assert_that, calling, close_to, is_, raises
-from mock import Mock, call, patch
-from parameterized import parameterized, parameterized_class
 from server_common.channel_access import AlarmStatus
 
 from ReflectometryServer import AxisParameter
@@ -43,7 +42,7 @@ class TestComponent(unittest.TestCase):
 
         result = jaws.beam_path_set_point.get_outgoing_beam()
 
-        assert_that(result, is_(position_and_angle(beam_start)))
+        assert result == position_and_angle(beam_start)
 
     def test_GIVEN_jaw_at_10_input_beam_is_at_0_deg_and_z0_y0_WHEN_get_position_THEN_z_is_jaw_position_y_is_0(
         self,
@@ -56,7 +55,7 @@ class TestComponent(unittest.TestCase):
 
         result = jaws.beam_path_set_point.calculate_beam_interception()
 
-        assert_that(result, is_(position(expected_position)))
+        assert result == position(expected_position)
 
     def test_GIVEN_jaw_at_10_input_beam_is_at_60_deg_and_z0_y0_WHEN_get_position_THEN_z_is_jaw_position_y_is_at_tan_minus_60_times_10(
         self,
@@ -72,7 +71,7 @@ class TestComponent(unittest.TestCase):
 
         result = jaws.beam_path_set_point.calculate_beam_interception()
 
-        assert_that(result, is_(position(expected_position)))
+        assert result == position(expected_position)
 
     def test_GIVEN_jaw_at_10_input_beam_is_at_60_deg_and_z5_y30_WHEN_get_position_THEN_z_is_jaw_position_y_is_at_tan_minus_60_times_distance_between_input_beam_and_component_plus_original_beam_y(
         self,
@@ -91,7 +90,7 @@ class TestComponent(unittest.TestCase):
 
         result = jaws.beam_path_set_point.calculate_beam_interception()
 
-        assert_that(result, is_(position(expected_position)))
+        assert result == position(expected_position)
 
     def test_GIVEN_component_has_offset_WHEN_requesting_intercept_in_mantid_coordinates_THEN_offset_is_ignored_in_result(
         self,
@@ -107,7 +106,7 @@ class TestComponent(unittest.TestCase):
         comp.beam_path_set_point.axis[ChangeAxis.POSITION].set_relative_to_beam(5)
         result = comp.beam_path_set_point.intercept_in_mantid_coordinates()
 
-        assert_that(result, is_(position(expected_position)))
+        assert result == position(expected_position)
 
     def test_GIVEN_component_WHEN_set_relative_position_of_position_THEN_position_axis_has_changed_set(
         self,
@@ -118,7 +117,7 @@ class TestComponent(unittest.TestCase):
 
         result = comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed
 
-        assert_that(result, is_(True))
+        assert result is True
 
 
 class TestTiltingJaws(unittest.TestCase):
@@ -135,7 +134,7 @@ class TestTiltingJaws(unittest.TestCase):
 
         result = jaws.beam_path_set_point.get_outgoing_beam()
 
-        assert_that(result.angle, is_(beam_angle))
+        assert result.angle == beam_angle
 
     def test_GIVEN_component_WHEN_set_relative_position_of_position_THEN_position_axis_has_changed_set_but_angle_does_not(
         self,
@@ -147,8 +146,8 @@ class TestTiltingJaws(unittest.TestCase):
         result_pos = comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed
         result_angle = comp.beam_path_set_point.axis[ChangeAxis.ANGLE].is_changed
 
-        assert_that(result_pos, is_(True))
-        assert_that(result_angle, is_(False))
+        assert result_pos is True
+        assert result_angle is False
 
     def test_GIVEN_component_WHEN_set_relative_position_of_angle_THEN_angle_axis_has_changed_set_but_position_does_not(
         self,
@@ -160,11 +159,11 @@ class TestTiltingJaws(unittest.TestCase):
         result_pos = comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed
         result_angle = comp.beam_path_set_point.axis[ChangeAxis.ANGLE].is_changed
 
-        assert_that(result_pos, is_(False))
-        assert_that(result_angle, is_(True))
+        assert result_pos is False
+        assert result_angle is True
 
 
-class TestActiveComponents(unittest.TestCase):
+class TestActiveComponents:
     def test_GIVEN_angled_mirror_is_not_in_beam_WHEN_get_beam_out_THEN_outgoing_beam_is_incoming_beam(
         self,
     ):
@@ -183,7 +182,7 @@ class TestActiveComponents(unittest.TestCase):
 
         result = mirror.beam_path_set_point.get_outgoing_beam()
 
-        assert_that(result, is_(position_and_angle(expected)))
+        assert result == position_and_angle(expected)
 
     def test_GIVEN_mirror_with_input_beam_at_0_deg_and_z0_y0_WHEN_get_beam_out_THEN_beam_output_z_is_zmirror_y_is_ymirror_angle_is_input_angle_plus_device_angle(
         self,
@@ -201,9 +200,12 @@ class TestActiveComponents(unittest.TestCase):
 
         result = mirror.beam_path_set_point.get_outgoing_beam()
 
-        assert_that(result, is_(position_and_angle(expected)))
+        assert result == position_and_angle(expected)
 
-    @parameterized.expand([(-30, 60, 150), (0, 0, 0), (30, 30, 30), (0, 90, 180), (-40, -30, -20)])
+    @pytest.mark.parametrize(
+        "beam_angle, mirror_angle, outgoing_angle",
+        [(-30, 60, 150), (0, 0, 0), (30, 30, 30), (0, 90, 180), (-40, -30, -20)],
+    )
     def test_GIVEN_mirror_with_input_beam_at_WHEN_get_beam_out_THEN_beam_output_correct(
         self, beam_angle, mirror_angle, outgoing_angle
     ):
@@ -218,10 +220,8 @@ class TestActiveComponents(unittest.TestCase):
 
         result = mirror.beam_path_set_point.get_outgoing_beam()
 
-        assert_that(
-            result,
-            is_(position_and_angle(expected)),
-            "beam_angle: {}, mirror_angle: {}".format(beam_angle, mirror_angle),
+        assert result == position_and_angle(expected), "beam_angle: {}, mirror_angle: {}".format(
+            beam_angle, mirror_angle
         )
 
 
@@ -253,8 +253,8 @@ class TestObservationOfComponentReadback(unittest.TestCase):
 
         result = self.component.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(self._value, is_(1))
-        assert_that(result, expected_value)
+        assert self._value == 1
+        assert result, expected_value
 
     def test_GIVEN_two_listeners_WHEN_readback_changes_THEN_listener_is_informed(self):
         expected_value = 10
@@ -266,16 +266,16 @@ class TestObservationOfComponentReadback(unittest.TestCase):
 
         result = self.component.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(self._value, is_(1))
-        assert_that(self._value2, is_(1))
-        assert_that(result, expected_value)
+        assert self._value == 1
+        assert self._value2 == 1
+        assert result, expected_value
 
     def test_GIVEN_no_listener_WHEN_readback_changes_THEN_no_listeners_are_informed(self):
         self.component.beam_path_rbv.axis[ChangeAxis.POSITION].set_displacement(
             CorrectedReadbackUpdate(1, None, None)
         )
 
-        assert_that(self._value, is_(0))
+        assert self._value == 0
 
     def test_GIVEN_listener_WHEN_beam_changes_THEN_listener_is_informed(self):
         expected_value = 10
@@ -288,8 +288,8 @@ class TestObservationOfComponentReadback(unittest.TestCase):
         self.component.beam_path_rbv.set_incoming_beam(PositionAndAngle(beam_y, 0, 0))
         result = self.component.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(self._value, is_(2))
-        assert_that(result, expected_value)
+        assert self._value == 2
+        assert result, expected_value
 
 
 class TestThetaComponent(unittest.TestCase):
@@ -300,7 +300,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(isnan(result), is_(True), "Is not a number")
+        assert isnan(result) is True, "Is not a number"
 
     def test_GIVEN_next_component_is_not_in_beam_WHEN_get_read_back_THEN_nan_returned(self):
         beam_start = PositionAndAngle(y=0, z=0, angle=0)
@@ -314,7 +314,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(isnan(result), is_(True), "Is not a number")
+        assert isnan(result) is True, "Is not a number"
 
     def test_GIVEN_next_component_is_in_beam_WHEN_get_read_back_THEN_half_angle_to_component_is_readback(
         self,
@@ -335,12 +335,10 @@ class TestThetaComponent(unittest.TestCase):
             next_component.beam_path_rbv.substitute_incoming_beam_for_displacement
         )
 
-        assert_that(result, is_(0.0))
-        assert_that(
-            theta_calc_set_of_incoming_beam_next_comp,
-            is_(position_and_angle(theta.beam_path_set_point.get_outgoing_beam())),
-            "This component has defined theta rbv",
-        )
+        assert result == 0.0
+        assert theta_calc_set_of_incoming_beam_next_comp == position_and_angle(
+            theta.beam_path_set_point.get_outgoing_beam()
+        ), "This component has defined theta rbv"
 
     def test_GIVEN_next_component_is_in_beam_and_at_45_degrees_WHEN_get_read_back_THEN_half_angle_to_component_is_readback(
         self,
@@ -358,7 +356,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(result, is_(45.0 / 2.0))
+        assert result == (45.0 / 2.0)
 
     def test_GIVEN_next_component_is_in_beam_and_at_90_degrees_WHEN_get_read_back_THEN_half_angle_to_component_is_readback(
         self,
@@ -376,7 +374,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(result, is_(90 / 2.0))
+        assert result == (90 / 2.0)
 
     def test_GIVEN_next_component_is_not_in_beam_and_next_component_but_one_is_in_beam_WHEN_get_read_back_THEN_half_angle_to_component_is_readback_and_theta_calc_set_of_incoming_beam_is_set(
         self,
@@ -408,17 +406,13 @@ class TestThetaComponent(unittest.TestCase):
             next_but_one_component.beam_path_rbv.substitute_incoming_beam_for_displacement
         )
 
-        assert_that(result, is_(45.0 / 2.0))
-        assert_that(
-            theta_calc_set_of_incoming_beam_next_comp,
-            is_(None),
-            "This component does not define theta rbv",
+        assert result == (45.0 / 2.0)
+        assert theta_calc_set_of_incoming_beam_next_comp is None, (
+            "This component does not define theta rbv"
         )
-        assert_that(
-            theta_calc_set_of_incoming_beam_next_comp_but_one,
-            is_(position_and_angle(theta.beam_path_set_point.get_outgoing_beam())),
-            "This component has defined theta rbv",
-        )
+        assert theta_calc_set_of_incoming_beam_next_comp_but_one == position_and_angle(
+            theta.beam_path_set_point.get_outgoing_beam()
+        ), "This component has defined theta rbv"
 
     def test_GIVEN_next_component_is_in_beam_and_next_component_but_one_is_also_in_beam_WHEN_get_read_back_THEN_half_angle_to_first_component_is_readback_and_theta_cal_set_only_on_first_component(
         self,
@@ -455,16 +449,12 @@ class TestThetaComponent(unittest.TestCase):
             next_but_one_component.beam_path_rbv.substitute_incoming_beam_for_displacement
         )
 
-        assert_that(result, is_(45.0 / 2.0))
-        assert_that(
-            theta_calc_set_of_incoming_beam_next_comp,
-            is_(position_and_angle(theta.beam_path_set_point.get_outgoing_beam())),
-            "This component does not define theta rbv",
-        )
-        assert_that(
-            theta_calc_set_of_incoming_beam_next_comp_but_one,
-            is_(None),
-            "This component has defined theta rbv",
+        assert result == (45.0 / 2.0)
+        assert theta_calc_set_of_incoming_beam_next_comp == position_and_angle(
+            theta.beam_path_set_point.get_outgoing_beam()
+        ), "This component does not define theta rbv"
+        assert theta_calc_set_of_incoming_beam_next_comp_but_one is None, (
+            "This component has defined theta rbv"
         )
 
     def test_GIVEN_next_component_is_in_beam_WHEN_set_next_component_displacement_THEN_change_in_beam_path_triggered_at_least_once(
@@ -527,7 +517,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(result, is_(close_to(45.0 / 2.0, DEFAULT_TEST_TOLERANCE)))
+        assert result == pytest.approx(45.0 / 2.0, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_next_component_is_in_beam_and_at_45_degrees_and_incoming_angle_is_45_WHEN_get_read_back_THEN_half_angle_to_component_is_readback(
         self,
@@ -545,7 +535,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(result, is_(close_to(45.0 / 2.0, DEFAULT_TEST_TOLERANCE)))
+        assert result == pytest.approx(45.0 / 2.0, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_next_component_is_in_beam_theta_is_set_to_0_and_component_is_at_45_degrees_WHEN_get_read_back_from_component_THEN_component_readback_is_relative_to_setpoint_beam_not_readback_beam_and_is_not_0_and_outgoing_beam_is_readback_outgoing_beam(
         self,
@@ -571,10 +561,8 @@ class TestThetaComponent(unittest.TestCase):
         ].get_relative_to_beam()
         result_outgoing_beam = next_component.beam_path_rbv.get_outgoing_beam()
 
-        assert_that(result_position, is_(expected_position))
-        assert_that(
-            result_outgoing_beam, is_(position_and_angle(theta.beam_path_rbv.get_outgoing_beam()))
-        )
+        assert result_position == expected_position
+        assert result_outgoing_beam == position_and_angle(theta.beam_path_rbv.get_outgoing_beam())
 
     def test_GIVEN_next_component_is_in_beam_and_disabled_WHEN_theta_rbv_changed_THEN_beampath_on_rbv_is_updated(
         self,
@@ -596,7 +584,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = next_component.beam_path_rbv.get_outgoing_beam()
 
-        assert_that(result, is_(position_and_angle(theta.beam_path_rbv.get_outgoing_beam())))
+        assert result == position_and_angle(theta.beam_path_rbv.get_outgoing_beam())
 
     def test_GIVEN_next_component_is_in_beam_and_at_45_degrees_and_incoming_angle_is_45_WHEN_get_init_sp_THEN_half_angle_to_component_is_readback(
         self,
@@ -612,7 +600,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_set_point.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(result, is_(close_to(45.0 / 2.0, DEFAULT_TEST_TOLERANCE)))
+        assert result == pytest.approx(45.0 / 2.0, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_next_component_is_in_beam_and_at_47_degrees_with_an_autosaved_offset_of_2_and_incoming_angle_is_45_WHEN_get_init_sp_THEN_half_angle_to_component_minus_offset_is_readback(
         self,
@@ -632,7 +620,7 @@ class TestThetaComponent(unittest.TestCase):
 
         result = theta.beam_path_set_point.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(result, is_(close_to(45.0 / 2.0, DEFAULT_TEST_TOLERANCE)))
+        assert result == pytest.approx(45.0 / 2.0, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_theta_dependent_on_multiple_axis_WHEN_one_axis_major_and_other_axis_no_THEN_theta_is_major(
         self,
@@ -653,7 +641,7 @@ class TestThetaComponent(unittest.TestCase):
 
         theta_alarm = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].alarm
 
-        assert_that(theta_alarm, is_((AlarmSeverity.Major, AlarmStatus.HiHi)))
+        assert theta_alarm == (AlarmSeverity.Major, AlarmStatus.HiHi)
 
     def test_GIVEN_theta_dependent_on_multiple_axis_WHEN_one_axis_major_and_other_axis_minor_THEN_theta_is_major(
         self,
@@ -674,7 +662,7 @@ class TestThetaComponent(unittest.TestCase):
 
         theta_alarm = theta.beam_path_rbv.axis[ChangeAxis.ANGLE].alarm
 
-        assert_that(theta_alarm, is_((AlarmSeverity.Major, AlarmStatus.Low)))
+        assert theta_alarm == (AlarmSeverity.Major, AlarmStatus.Low)
 
 
 class TestComponentInitialisation(unittest.TestCase):
@@ -704,7 +692,7 @@ class TestComponentInitialisation(unittest.TestCase):
         self.component.beam_path_set_point.set_incoming_beam(self.BOUNCED_BEAM, on_init=True)
         actual = self.component.beam_path_set_point.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(actual, is_(close_to(expected, DEFAULT_TEST_TOLERANCE)))
+        assert actual == pytest.approx(expected, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_component_has_autosaved_angle_WHEN_incoming_beam_changes_on_init_THEN_angle_is_beam_angle_plus_offset(
         self,
@@ -716,7 +704,7 @@ class TestComponentInitialisation(unittest.TestCase):
         self.component.beam_path_set_point.set_incoming_beam(self.BOUNCED_BEAM, on_init=True)
         actual = self.component.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement()
 
-        assert_that(actual, is_(close_to(expected, DEFAULT_TEST_TOLERANCE)))
+        assert actual == pytest.approx(expected, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_component_has_autosave_position_WHEN_incoming_beam_changes_on_init_THEN_pos_relative_to_beam_is_autosaved_offset(
         self,
@@ -774,7 +762,7 @@ class TestComponentInitialisation(unittest.TestCase):
         self.component.beam_path_set_point.set_incoming_beam(self.BOUNCED_BEAM, on_init=True)
         actual = self.component.beam_path_set_point.axis[ChangeAxis.POSITION].get_relative_to_beam()
 
-        assert_that(actual, is_(close_to(expected, DEFAULT_TEST_TOLERANCE)))
+        assert actual == pytest.approx(expected, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
     def test_GIVEN_theta_angled_to_autosaved_comp_WHEN_initialising_comp_THEN_theta_is_init_with_regards_to_beam_intercept(
         self,
@@ -792,7 +780,7 @@ class TestComponentInitialisation(unittest.TestCase):
         )
         actual = self.theta.beam_path_set_point.axis[ChangeAxis.ANGLE].get_relative_to_beam()
 
-        assert_that(actual, is_(close_to(expected, DEFAULT_TEST_TOLERANCE)))
+        assert actual == pytest.approx(expected, abs=DEFAULT_TEST_TOLERANCE, rel=0)
 
 
 class TestComponentAlarms(unittest.TestCase):
@@ -902,7 +890,7 @@ class TestComponentAlarms(unittest.TestCase):
         self.component.beam_path_rbv.axis[ChangeAxis.POSITION].set_displacement(update)
         actual_alarm_info = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].alarm
 
-        assert_that(actual_alarm_info, is_(self.UNDEFINED))
+        assert actual_alarm_info == self.UNDEFINED
 
     def test_GIVEN_theta_angled_of_two_components_one_not_in_beam_WHEN_updating_displacement_of_out_of_beam_component_with_alarms_on_component_THEN_theta_angle_alarm_not_set(
         self,
@@ -919,15 +907,15 @@ class TestComponentAlarms(unittest.TestCase):
         self.component.beam_path_rbv.axis[ChangeAxis.POSITION].set_displacement(update)
         actual_alarm_info = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].alarm
 
-        assert_that(actual_alarm_info, is_(self.UNDEFINED))
+        assert actual_alarm_info == self.UNDEFINED
 
 
-class TestThetaChange(unittest.TestCase):
-    def setUp(self):
+class TestThetaChange:
+    def setup_method(self):
         self.component = ReflectingComponent("comp", setup=PositionAndAngle(0, 0, 0))
         self.theta = ThetaComponent("theta", setup=PositionAndAngle(0, 1, 90))
 
-    @parameterized.expand([(True,), (False,)])
+    @pytest.mark.parametrize("is_changing", [True, False])
     def test_GIVEN_component_pointed_at_by_theta_changes_WHEN_get_theta_change_THEN_theta_is_changing(
         self, is_changing
     ):
@@ -936,9 +924,9 @@ class TestThetaChange(unittest.TestCase):
 
         result = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing
 
-        assert_that(result, is_(is_changing), "Theta is changing")
+        assert result == is_changing, "Theta is changing"
 
-    @parameterized.expand([(True,), (False,)])
+    @pytest.mark.parametrize("is_changing", [True, False])
     def test_GIVEN_2_components_pointed_at_by_theta_changes_when_first_out_of_beam_WHEN_get_theta_change_THEN_theta_is_changing_as_second_component(
         self, is_changing
     ):
@@ -952,9 +940,9 @@ class TestThetaChange(unittest.TestCase):
 
         result = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing
 
-        assert_that(result, is_(is_changing), "Theta is changing")
+        assert result == is_changing, "Theta is changing"
 
-    @parameterized.expand([(True,), (False,)])
+    @pytest.mark.parametrize("is_changing", [True, False])
     def test_GIVEN_component_pointed_at_by_theta_changes_angle_of_WHEN_get_theta_change_THEN_theta_is_changing(
         self, is_changing
     ):
@@ -963,9 +951,11 @@ class TestThetaChange(unittest.TestCase):
 
         result = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing
 
-        assert_that(result, is_(is_changing), "Theta is changing")
+        assert result == is_changing, "Theta is changing"
 
-    @parameterized.expand([(True, True), (False, True), (True, False), (False, False)])
+    @pytest.mark.parametrize(
+        "is_changing_1, is_changing_2", [(True, True), (False, True), (True, False), (False, False)]
+    )
     def test_GIVEN_2_components_pointed_at_by_theta_changes_when_neither_in_WHEN_get_theta_change_THEN_theta_is_changing_as_first_or_second_component(
         self, is_changing_1, is_changing_2
     ):
@@ -982,9 +972,9 @@ class TestThetaChange(unittest.TestCase):
 
         result = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing
 
-        assert_that(result, is_(is_changing_1 or is_changing_2), "Theta is changing")
+        assert result == (is_changing_1 or is_changing_2), "Theta is changing"
 
-    @parameterized.expand([(True,), (False,)])
+    @pytest.mark.parametrize("is_changing", [True, False])
     def test_GIVEN_long_axis_of_component_pointed_at_by_theta_changes_WHEN_get_theta_change_THEN_theta_is_changing(
         self, is_changing
     ):
@@ -993,7 +983,7 @@ class TestThetaChange(unittest.TestCase):
 
         result = self.theta.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing
 
-        assert_that(result, is_(is_changing), "Theta is changing")
+        assert result == is_changing, "Theta is changing"
 
 
 class TestComponentDisablingAndAutosaveInit(unittest.TestCase):
@@ -1033,18 +1023,15 @@ class TestComponentDisablingAndAutosaveInit(unittest.TestCase):
         converted = PositionAndAngle.autosave_convert_for_write(expected_position_and_angle)
         result = PositionAndAngle.autosave_convert_for_read(converted)
 
-        assert_that(result, is_(position_and_angle(expected_position_and_angle)))
+        assert result == position_and_angle(expected_position_and_angle)
 
     def test_GIVEN_position_and_angle_WHEN_convert_from_none_THEN_value_error(self):
-        assert_that(
-            calling(PositionAndAngle.autosave_convert_for_read).with_args(None), raises(ValueError)
-        )
+        with pytest.raises(ValueError):
+            PositionAndAngle.autosave_convert_for_read(None)
 
     def test_GIVEN_position_and_angle_WHEN_convert_from_nonsense_THEN_raises_value_error(self):
-        assert_that(
-            calling(PositionAndAngle.autosave_convert_for_read).with_args("blah"),
-            raises(ValueError),
-        )
+        with pytest.raises(ValueError):
+            PositionAndAngle.autosave_convert_for_read("blah")
 
     @patch("ReflectometryServer.beam_path_calc.disable_mode_autosave")
     def test_GIVEN_component_WHEN_init_disabled_with_valid_beam_THEN_incoming_beam_is_restored(
@@ -1056,9 +1043,8 @@ class TestComponentDisablingAndAutosaveInit(unittest.TestCase):
 
         component.set_incoming_beam_can_change(False, on_init=True)
 
-        assert_that(
-            component.beam_path_set_point.get_outgoing_beam(),
-            position_and_angle(expected_incoming_beam),
+        assert component.beam_path_set_point.get_outgoing_beam() == position_and_angle(
+            expected_incoming_beam
         )
 
     @patch("ReflectometryServer.beam_path_calc.disable_mode_autosave")
@@ -1071,9 +1057,8 @@ class TestComponentDisablingAndAutosaveInit(unittest.TestCase):
 
         component.set_incoming_beam_can_change(False, on_init=True)
 
-        assert_that(
-            component.beam_path_set_point.get_outgoing_beam(),
-            position_and_angle(expected_incoming_beam),
+        assert component.beam_path_set_point.get_outgoing_beam() == position_and_angle(
+            expected_incoming_beam
         )
 
     @patch("ReflectometryServer.beam_path_calc.disable_mode_autosave")
@@ -1086,9 +1071,8 @@ class TestComponentDisablingAndAutosaveInit(unittest.TestCase):
 
         component.set_incoming_beam_can_change(True, on_init=True)
 
-        assert_that(
-            component.beam_path_set_point.get_outgoing_beam(),
-            position_and_angle(expected_incoming_beam),
+        assert component.beam_path_set_point.get_outgoing_beam() == position_and_angle(
+            expected_incoming_beam
         )
 
     @patch("ReflectometryServer.beam_path_calc.disable_mode_autosave")
@@ -1115,18 +1099,21 @@ class TestComponentDisablingAndAutosaveInit(unittest.TestCase):
         )
 
 
-@parameterized_class(
-    ("axis"),
-    [
-        (ChangeAxis.SEESAW,),
-        (ChangeAxis.CHI,),
-        (ChangeAxis.TRANS,),
-        (ChangeAxis.PSI,),
-        (ChangeAxis.PHI,),
-        (ChangeAxis.HEIGHT,),
-    ],
-)
-class TestDirectAxisWithBenchComponent(unittest.TestCase):
+class TestDirectAxisWithBenchComponent:
+    @pytest.fixture(
+        autouse=True,
+        params=[
+            ChangeAxis.SEESAW,
+            ChangeAxis.CHI,
+            ChangeAxis.TRANS,
+            ChangeAxis.PSI,
+            ChangeAxis.PHI,
+            ChangeAxis.HEIGHT,
+        ],
+    )
+    def _axis(self, request):
+        self.axis = request.param
+
     def test_GIVEN_axis_updated_WHEN_get_axis_THEN_updated_value_is_read(self):
         expected_result = 10
         bench = get_standard_bench()
@@ -1136,7 +1123,7 @@ class TestDirectAxisWithBenchComponent(unittest.TestCase):
         )
         result = bench.beam_path_rbv.axis[self.axis].get_relative_to_beam()
 
-        assert_that(result, is_(expected_result))
+        assert result == expected_result
 
     def test_GIVEN_axis_updated_with_alarm_WHEN_get_see_saw_THEN_alarm_updated(self):
         expected_result = (AlarmSeverity.Major, AlarmStatus.LoLo)
@@ -1147,7 +1134,7 @@ class TestDirectAxisWithBenchComponent(unittest.TestCase):
         )
         result = bench.beam_path_rbv.axis[self.axis].alarm
 
-        assert_that(result, is_(expected_result))
+        assert result == expected_result
 
     def test_GIVEN_axis_updated_WHEN_THEN_physcal_move_triggered(self):
         self.physical_move = None
@@ -1164,7 +1151,7 @@ class TestDirectAxisWithBenchComponent(unittest.TestCase):
         )
         result = self.physical_move.source
 
-        assert_that(result, is_(bench.beam_path_rbv.axis[self.axis]))
+        assert result == bench.beam_path_rbv.axis[self.axis]
 
     def test_GIVEN_set_axis_WHEN_get_axis_value_THEN_value_returned_and_axis_changed(self):
         expected_result = 10
@@ -1175,8 +1162,8 @@ class TestDirectAxisWithBenchComponent(unittest.TestCase):
         result = bench.beam_path_set_point.axis[self.axis].get_displacement()
         changed = bench.beam_path_set_point.axis[self.axis].is_changed
 
-        assert_that(result, is_(expected_result))
-        assert_that(changed, is_(True), "axis is changed")
+        assert result == expected_result
+        assert changed is True, "axis is changed"
 
     def test_GIVEN_axis_WHEN_define_position_THEN_position_define_event_occurs(self):
         self.define_event = None
@@ -1193,8 +1180,8 @@ class TestDirectAxisWithBenchComponent(unittest.TestCase):
         result_pos = self.define_event.new_position
         result_axis = self.define_event.change_axis
 
-        assert_that(result_pos, is_(expected_result))
-        assert_that(result_axis, is_(self.axis))
+        assert result_pos == expected_result
+        assert result_axis == self.axis
 
     def test_GIVEN_axis_parameter_WHEN_init_from_motor_on_component_THEN_parameter_sp_is_set(self):
         expected_result = 10
@@ -1204,10 +1191,10 @@ class TestDirectAxisWithBenchComponent(unittest.TestCase):
 
         result = param.sp
 
-        assert_that(result, is_(expected_result))
+        assert result == expected_result
 
 
-class TestBenchComponent(unittest.TestCase):
+class TestBenchComponent:
     def _setup_bench(self, initial_position):
         initial_angle, initial_height, initial_seesaw = initial_position
         bench = get_standard_bench()
@@ -1229,14 +1216,15 @@ class TestBenchComponent(unittest.TestCase):
         slide_driver.perform_move(1, False)
         return position, angle, seesaw, j1_axis, j2_axis, slide_axis
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "axis, position, expected_result",
         [
             (ChangeAxis.JACK_FRONT, 1, 1),
             (ChangeAxis.JACK_REAR, 1, 1),
             (ChangeAxis.JACK_FRONT, -4, -4),
             (ChangeAxis.JACK_REAR, 2, 2),
             (ChangeAxis.SLIDE, 1, 0),
-        ]
+        ],
     )
     def test_GIVEN_set_height_axis_with_0_angle_WHEN_get_axis_value_THEN_j1_value_returned_and_axis_changed(
         self, axis, position, expected_result
@@ -1249,10 +1237,11 @@ class TestBenchComponent(unittest.TestCase):
         result = bench.beam_path_set_point.axis[axis].get_displacement()
         changed = bench.beam_path_set_point.axis[axis].is_changed
 
-        assert_that(result, is_(close_to(expected_result, 1e-6)))
-        assert_that(changed, is_(True), "axis is changed")
+        assert result == pytest.approx(expected_result, abs=1e-6, rel=0)
+        assert changed is True, "axis is changed"
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "axis, angle, expected_result",
         [
             (ChangeAxis.JACK_FRONT, 12.3, 202.2279727),  # expected values from spreadsheet + height
             (ChangeAxis.JACK_REAR, 12.3, 476.9454087),  # expected values from spreadsheet + height
@@ -1284,7 +1273,7 @@ class TestBenchComponent(unittest.TestCase):
                 BENCH_MAX_ANGLE + 1.0,
                 24.79311549,
             ),  # expected values from spreadsheet + height at 4.8 deg because of cut off
-        ]
+        ],
     )
     def test_GIVEN_set_height_axis_WHEN_get_axis_value_THEN_j1_value_returned_and_axis_changed(
         self, axis, angle, expected_result
@@ -1297,10 +1286,11 @@ class TestBenchComponent(unittest.TestCase):
         result = bench.beam_path_set_point.axis[axis].get_displacement()
         changed = bench.beam_path_set_point.axis[axis].is_changed
 
-        assert_that(result, is_(close_to(expected_result, 1e-6)))
-        assert_that(changed, is_(True), "axis is changed")
+        assert result == pytest.approx(expected_result, abs=1e-6, rel=0)
+        assert changed is True, "axis is changed"
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "axis, see_saw, expected_result",
         [
             (ChangeAxis.JACK_FRONT, 1, 1),
             (ChangeAxis.JACK_REAR, 1, -1),
@@ -1308,7 +1298,7 @@ class TestBenchComponent(unittest.TestCase):
             (ChangeAxis.JACK_REAR, -2, 2),
             (ChangeAxis.JACK_FRONT, 0, 0),
             (ChangeAxis.JACK_REAR, 0, 0),
-        ]
+        ],
     )
     def test_GIVEN_set_seesaw_axis_with_0_angle_and_height_WHEN_get_axis_value_THEN_j1_value_returned_and_axis_changed(
         self, axis, see_saw, expected_result
@@ -1321,10 +1311,11 @@ class TestBenchComponent(unittest.TestCase):
         result = bench.beam_path_set_point.axis[axis].get_displacement()
         changed = bench.beam_path_set_point.axis[axis].is_changed
 
-        assert_that(result, is_(close_to(expected_result, 1e-6)))
-        assert_that(changed, is_(True), "axis is changed")
+        assert result == pytest.approx(expected_result, abs=1e-6, rel=0)
+        assert changed is True, "axis is changed"
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "inital_setup_false, inital_setup_true, axes_to_set_false, axes_to_set_true, expected_result",
         [
             (
                 (ChangeAxis.POSITION, ChangeAxis.ANGLE, ChangeAxis.SEESAW),
@@ -1361,7 +1352,7 @@ class TestBenchComponent(unittest.TestCase):
                 (ChangeAxis.SLIDE,),
                 True,
             ),
-        ]
+        ],
     )
     def test_GIVEN_changing_true_on_some_axis_WHEN_changing_set_on_an_axis_THEN_bench_angle_seesaw_and_height_on_changing_to_expected_answer(
         self,
@@ -1384,11 +1375,14 @@ class TestBenchComponent(unittest.TestCase):
         for axis in axes_to_set_true:
             bench.beam_path_rbv.axis[axis].is_changing = True
 
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing, is_(expected_result))
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing, is_(expected_result))
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.SEESAW].is_changing, is_(expected_result))
+        assert bench.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing == expected_result
+        assert bench.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing == expected_result
+        assert bench.beam_path_rbv.axis[ChangeAxis.SEESAW].is_changing == expected_result
 
-    @parameterized.expand([(1, 1, 1), (-4, -4, -4), (2, 2, 2)])
+    @pytest.mark.parametrize(
+        "jack_front_position, jack_rear_position, expected_position",
+        [(1, 1, 1), (-4, -4, -4), (2, 2, 2)],
+    )
     def test_GIVEN_set_jacks_with_height_with_0_angle_at_seesaw_setpoint_0_WHEN_get_control_axis_value_THEN_values_correct(
         self, jack_front_position, jack_rear_position, expected_position
     ):
@@ -1406,16 +1400,17 @@ class TestBenchComponent(unittest.TestCase):
             CorrectedReadbackUpdate(jack_rear_position, AlarmSeverity.No, AlarmStatus.No)
         )
 
-        assert_that(position.rbv, is_(close_to(expected_position, 1e-6)))
-        assert_that(angle.rbv, is_(close_to(0, 1e-6)))
-        assert_that(seesaw.rbv, is_(close_to(0, 1e-6)))
+        assert position.rbv == pytest.approx(expected_position, abs=1e-6, rel=0)
+        assert angle.rbv == pytest.approx(0, abs=1e-6, rel=0)
+        assert seesaw.rbv == pytest.approx(0, abs=1e-6, rel=0)
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "jack_front_position, jack_rear_position, expected_position, expected_angle",
         [
             (202.2279727, 476.9454087, 0, 12.3),
             (-46.6006546, -106.4529773, 0, 0.1),
             (-70.29056346, -160.1242782, 0, -1),
-        ]
+        ],
     )
     def test_GIVEN_set_jacks_with_height_seesaw_setpoint_0_WHEN_get_control_axis_value_THEN_values_correct(
         self, jack_front_position, jack_rear_position, expected_position, expected_angle
@@ -1434,17 +1429,18 @@ class TestBenchComponent(unittest.TestCase):
             CorrectedReadbackUpdate(jack_rear_position, AlarmSeverity.No, AlarmStatus.No)
         )
 
-        assert_that(position.rbv, is_(close_to(expected_position, 1e-6)))
-        assert_that(angle.rbv, is_(close_to(expected_angle, 1e-6)))
-        assert_that(seesaw.rbv, is_(close_to(0, 1e-6)))
+        assert position.rbv == pytest.approx(expected_position, abs=1e-6, rel=0)
+        assert angle.rbv == pytest.approx(expected_angle, abs=1e-6, rel=0)
+        assert seesaw.rbv == pytest.approx(0, abs=1e-6, rel=0)
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "jack_front_position, jack_rear_position, angle_sp, expected_position, expected_seesaw",
         [
             (1, -1, ANGLE_OF_BENCH, 0, 1),
             (-1, 1, ANGLE_OF_BENCH, 0, -1),
             (-46.6006546 + 0.3, -106.4529773 - 0.3, 0.1, 0, 0.3),
             (-46.6006546 + 0.3 + 0.5, -106.4529773 - 0.3 + 0.5, 0.1, +0.5, 0.3),
-        ]
+        ],
     )
     def test_GIVEN_set_jacks_with_height_seesaw_setpoint_non_zero_WHEN_get_control_axis_value_THEN_values_correct(
         self, jack_front_position, jack_rear_position, angle_sp, expected_position, expected_seesaw
@@ -1464,21 +1460,22 @@ class TestBenchComponent(unittest.TestCase):
             CorrectedReadbackUpdate(jack_rear_position, AlarmSeverity.No, AlarmStatus.No)
         )
 
-        assert_that(position.rbv, is_(close_to(expected_position, 1e-6)))
-        assert_that(angle.rbv, is_(close_to(angle_sp, 1e-6)))
-        assert_that(seesaw.rbv, is_(close_to(expected_seesaw, 1e-6)))
+        assert position.rbv == pytest.approx(expected_position, abs=1e-6, rel=0)
+        assert angle.rbv == pytest.approx(angle_sp, abs=1e-6, rel=0)
+        assert seesaw.rbv == pytest.approx(expected_seesaw, abs=1e-6, rel=0)
 
     NO_ALARM = (AlarmSeverity.No, AlarmStatus.No)
     MAJOR_ALARM = (AlarmSeverity.Major, AlarmStatus.HiHi)
     INVALID_ALARM = (AlarmSeverity.Invalid, AlarmStatus.Timeout)
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "front_alarm, rear_alarm, slide_alarm, expected_alarm",
         [
             (MAJOR_ALARM, NO_ALARM, NO_ALARM, MAJOR_ALARM),
             (NO_ALARM, MAJOR_ALARM, NO_ALARM, MAJOR_ALARM),
             (NO_ALARM, NO_ALARM, MAJOR_ALARM, MAJOR_ALARM),
             (INVALID_ALARM, NO_ALARM, MAJOR_ALARM, INVALID_ALARM),
-        ]
+        ],
     )
     def test_GIVEN_set_alarms_on_jacks_and_slide_WHEN_get_control_axis_alarm_THEN_alarm_is_most_sever(
         self, front_alarm, rear_alarm, slide_alarm, expected_alarm
@@ -1501,16 +1498,17 @@ class TestBenchComponent(unittest.TestCase):
             CorrectedReadbackUpdate(0, *slide_alarm)
         )
 
-        assert_that(position.alarm_severity, is_(expected_alarm[0]))
-        assert_that(position.alarm_status, is_(expected_alarm[1]))
+        assert position.alarm_severity == expected_alarm[0]
+        assert position.alarm_status == expected_alarm[1]
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "initial_position, define_height_as, expected_positions",
         [
             ((ANGLE_OF_BENCH, 1, 0), 2, (2, 2, None)),
             ((0, 1, 0), 0, (-48.74306278, -111.3188069, None)),
             ((0.1, 1, 0), 0, (-46.6006546, -106.4529773, None)),
             ((0, 1, 2), 0, (-48.74306278 + 2, -111.3188069 - 2, None)),
-        ]
+        ],
     )
     def test_GIVEN_bench_in_location_WHEN_define_position_THEN_new_height_defined(
         self, initial_position, define_height_as, expected_positions
@@ -1522,11 +1520,16 @@ class TestBenchComponent(unittest.TestCase):
 
         position.define_current_value_as.new_value_sp_rbv = define_height_as
 
-        assert_that(j1_axis.set_position_as_value, is_(close_to(expected_jack_front_height, 1e-6)))
-        assert_that(j2_axis.set_position_as_value, is_(close_to(expected_jack_rear_height, 1e-6)))
-        assert_that(slide_axis.set_position_as_value, is_(None))
+        assert j1_axis.set_position_as_value == pytest.approx(
+            expected_jack_front_height, abs=1e-6, rel=0
+        )
+        assert j2_axis.set_position_as_value == pytest.approx(
+            expected_jack_rear_height, abs=1e-6, rel=0
+        )
+        assert slide_axis.set_position_as_value is None
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "initial_position, define_height_as, expected_positions",
         [
             (
                 (0.1, 0, 0),
@@ -1540,7 +1543,7 @@ class TestBenchComponent(unittest.TestCase):
             ),  # no height or seesaw set to non-zero
             ((0, 0, 2), 0, (-48.74306278 + 2, -111.3188069 - 2, -27.44574943)),  # with seesaw
             ((0, 1, 2), 0, (-48.74306278 + 1 + 2, -111.3188069 + 1 - 2, -27.44574943)),
-        ]
+        ],
     )  # with height and seesaw
     def test_GIVEN_bench_in_location_WHEN_define_angle_THEN_new_height_defined(
         self, initial_position, define_height_as, expected_positions
@@ -1552,11 +1555,18 @@ class TestBenchComponent(unittest.TestCase):
 
         angle.define_current_value_as.new_value_sp_rbv = define_height_as
 
-        assert_that(j1_axis.set_position_as_value, is_(close_to(expected_jack_front_height, 1e-6)))
-        assert_that(j2_axis.set_position_as_value, is_(close_to(expected_jack_rear_height, 1e-6)))
-        assert_that(slide_axis.set_position_as_value, is_(close_to(expected_slide_position, 1e-6)))
+        assert j1_axis.set_position_as_value == pytest.approx(
+            expected_jack_front_height, abs=1e-6, rel=0
+        )
+        assert j2_axis.set_position_as_value == pytest.approx(
+            expected_jack_rear_height, abs=1e-6, rel=0
+        )
+        assert slide_axis.set_position_as_value == pytest.approx(
+            expected_slide_position, abs=1e-6, rel=0
+        )
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "initial_position, define_height_as, expected_positions",
         [
             (
                 (0, 0, 2),
@@ -1570,7 +1580,7 @@ class TestBenchComponent(unittest.TestCase):
             ),  # no height or angle set to non-zero
             ((0.1, 0, 2), 0, (-46.6006546, -106.4529773, -26.15894011)),  # no height but angle set
             ((0.1, 1, 2), 0, (-46.6006546 + 1, -106.4529773 + 1, -26.15894011)),
-        ]
+        ],
     )  # height, and angle
     def test_GIVEN_bench_in_location_WHEN_define_seesaw_THEN_new_height_defined(
         self, initial_position, define_height_as, expected_positions
@@ -1582,11 +1592,18 @@ class TestBenchComponent(unittest.TestCase):
 
         seesaw.define_current_value_as.new_value_sp_rbv = define_height_as
 
-        assert_that(j1_axis.set_position_as_value, is_(close_to(expected_jack_front_height, 1e-6)))
-        assert_that(j2_axis.set_position_as_value, is_(close_to(expected_jack_rear_height, 1e-6)))
-        assert_that(slide_axis.set_position_as_value, is_(close_to(expected_slide_position, 1e-6)))
+        assert j1_axis.set_position_as_value == pytest.approx(
+            expected_jack_front_height, abs=1e-6, rel=0
+        )
+        assert j2_axis.set_position_as_value == pytest.approx(
+            expected_jack_rear_height, abs=1e-6, rel=0
+        )
+        assert slide_axis.set_position_as_value == pytest.approx(
+            expected_slide_position, abs=1e-6, rel=0
+        )
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "jack_front_position, jack_rear_position, seesaw_autosave, expected_angle, expected_position, expected_seesaw",
         [
             (0, 0, 0, ANGLE_OF_BENCH, 0, 0),  # seesaw zero
             (1, -1, 1, ANGLE_OF_BENCH, 0, 1),  # seesaw non-zero
@@ -1601,7 +1618,7 @@ class TestBenchComponent(unittest.TestCase):
                 +0.5,
                 0.3,
             ),  # non-zero angle and height and seesaw
-        ]
+        ],
     )
     def test_GIVEN_jacks_init_with_height_seesaw_setpoint_set_WHEN_get_parameter_sp_THEN_values_correct(
         self,
@@ -1630,13 +1647,13 @@ class TestBenchComponent(unittest.TestCase):
         j2_driver.initialise()
         slide_driver.initialise()
 
-        assert_that(position.sp, is_(close_to(expected_position, 1e-6)))
-        assert_that(angle.sp, is_(close_to(expected_angle, 1e-6)))
-        assert_that(seesaw.sp, is_(close_to(expected_seesaw, 1e-6)))
+        assert position.sp == pytest.approx(expected_position, abs=1e-6, rel=0)
+        assert angle.sp == pytest.approx(expected_angle, abs=1e-6, rel=0)
+        assert seesaw.sp == pytest.approx(expected_seesaw, abs=1e-6, rel=0)
 
 
-class TestBenchComponentVertical(unittest.TestCase):
-    def setUp(self):
+class TestBenchComponentVertical:
+    def setup_method(self):
         self.bench = get_standard_bench(vertical_mode=True)
         self.bench.beam_path_set_point.set_incoming_beam(PositionAndAngle(0, 0, 0))
 
@@ -1670,10 +1687,10 @@ class TestBenchComponentVertical(unittest.TestCase):
         for driver in self.drivers:
             driver.perform_move(1)
 
-        assert_that(self.j1_axis.rbv, is_(self.initial_motor_position))
-        assert_that(self.j2_axis.rbv, is_(self.initial_motor_position))
-        assert_that(self.slide_axis.rbv, is_(self.initial_motor_position))
-        assert_that(self.arc_axis.rbv, is_(expected))
+        assert self.j1_axis.rbv == self.initial_motor_position
+        assert self.j2_axis.rbv == self.initial_motor_position
+        assert self.slide_axis.rbv == self.initial_motor_position
+        assert self.arc_axis.rbv == expected
 
     def test_GIVEN_vertical_bench_WHEN_moving_trans_THEN_jacks_move_to_correct_position(self):
         expected = 10.0
@@ -1682,10 +1699,10 @@ class TestBenchComponentVertical(unittest.TestCase):
         for driver in self.drivers:
             driver.perform_move(1)
 
-        assert_that(self.j1_axis.rbv, is_(expected))
-        assert_that(self.j2_axis.rbv, is_(expected))
-        assert_that(self.slide_axis.rbv, is_(self.initial_motor_position))
-        assert_that(self.arc_axis.rbv, is_(self.initial_motor_position))
+        assert self.j1_axis.rbv == expected
+        assert self.j2_axis.rbv == expected
+        assert self.slide_axis.rbv == self.initial_motor_position
+        assert self.arc_axis.rbv == self.initial_motor_position
 
     def test_GIVEN_vertical_bench_WHEN_moving_seesaw_THEN_jacks_move_to_correct_position(self):
         expected = 10.0
@@ -1694,10 +1711,10 @@ class TestBenchComponentVertical(unittest.TestCase):
         for driver in self.drivers:
             driver.perform_move(1)
 
-        assert_that(self.j1_axis.rbv, is_(expected))
-        assert_that(self.j2_axis.rbv, is_(-expected))
-        assert_that(self.slide_axis.rbv, is_(self.initial_motor_position))
-        assert_that(self.arc_axis.rbv, is_(self.initial_motor_position))
+        assert self.j1_axis.rbv == expected
+        assert self.j2_axis.rbv == (-expected)
+        assert self.slide_axis.rbv == self.initial_motor_position
+        assert self.arc_axis.rbv == self.initial_motor_position
 
     def test_GIVEN_vertical_bench_WHEN_moving_chi_THEN_jacks_and_slide_move_to_correct_position(
         self,
@@ -1712,22 +1729,23 @@ class TestBenchComponentVertical(unittest.TestCase):
         for driver in self.drivers:
             driver.perform_move(1)
 
-        assert_that(self.j1_axis.rbv, is_(close_to(expected_j1, 1e-6)))
-        assert_that(self.j2_axis.rbv, is_(close_to(expected_j2, 1e-6)))
-        assert_that(self.slide_axis.rbv, is_(close_to(expected_slide, 1e-6)))
-        assert_that(self.arc_axis.rbv, is_(self.initial_motor_position))
+        assert self.j1_axis.rbv == pytest.approx(expected_j1, abs=1e-6, rel=0)
+        assert self.j2_axis.rbv == pytest.approx(expected_j2, abs=1e-6, rel=0)
+        assert self.slide_axis.rbv == pytest.approx(expected_slide, abs=1e-6, rel=0)
+        assert self.arc_axis.rbv == self.initial_motor_position
 
     NO_ALARM = (AlarmSeverity.No, AlarmStatus.No)
     MAJOR_ALARM = (AlarmSeverity.Major, AlarmStatus.HiHi)
     INVALID_ALARM = (AlarmSeverity.Invalid, AlarmStatus.Timeout)
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "front_alarm, rear_alarm, slide_alarm, expected_alarm",
         [
             (MAJOR_ALARM, NO_ALARM, NO_ALARM, MAJOR_ALARM),
             (NO_ALARM, MAJOR_ALARM, NO_ALARM, MAJOR_ALARM),
             (NO_ALARM, NO_ALARM, MAJOR_ALARM, MAJOR_ALARM),
             (INVALID_ALARM, NO_ALARM, MAJOR_ALARM, INVALID_ALARM),
-        ]
+        ],
     )
     def test_GIVEN_set_alarms_on_jacks_and_slide_for_vertical_bench_WHEN_get_control_axis_alarm_THEN_alarm_is_most_sever(
         self, front_alarm, rear_alarm, slide_alarm, expected_alarm
@@ -1754,13 +1772,14 @@ class TestBenchComponentVertical(unittest.TestCase):
         )
 
         for param in [chi, trans, seesaw]:
-            assert_that(param.alarm_severity, is_(expected_alarm[0]))
-            assert_that(param.alarm_status, is_(expected_alarm[1]))
+            assert param.alarm_severity == expected_alarm[0]
+            assert param.alarm_status == expected_alarm[1]
 
-        assert_that(angle.alarm_severity, is_(AlarmSeverity.No))
-        assert_that(angle.alarm_status, is_(AlarmStatus.No))
+        assert angle.alarm_severity == AlarmSeverity.No
+        assert angle.alarm_status == AlarmStatus.No
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "inital_setup_false, inital_setup_true, axes_to_set_false, axes_to_set_true, expected_result",
         [
             (
                 (ChangeAxis.TRANS, ChangeAxis.CHI, ChangeAxis.SEESAW),
@@ -1797,7 +1816,7 @@ class TestBenchComponentVertical(unittest.TestCase):
                 (ChangeAxis.SLIDE,),
                 True,
             ),
-        ]
+        ],
     )
     def test_GIVEN_changing_true_on_some_axis_WHEN_changing_set_on_an_axis_THEN_bench_chi_seesaw_and_trans_on_changing_to_expected_answer(
         self,
@@ -1820,11 +1839,11 @@ class TestBenchComponentVertical(unittest.TestCase):
         for axis in axes_to_set_true:
             bench.beam_path_rbv.axis[axis].is_changing = True
 
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.TRANS].is_changing, is_(expected_result))
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.CHI].is_changing, is_(expected_result))
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.SEESAW].is_changing, is_(expected_result))
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing, is_(False))
-        assert_that(bench.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing, is_(False))
+        assert bench.beam_path_rbv.axis[ChangeAxis.TRANS].is_changing == expected_result
+        assert bench.beam_path_rbv.axis[ChangeAxis.CHI].is_changing == expected_result
+        assert bench.beam_path_rbv.axis[ChangeAxis.SEESAW].is_changing == expected_result
+        assert bench.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing is False
+        assert bench.beam_path_rbv.axis[ChangeAxis.ANGLE].is_changing is False
 
 
 if __name__ == "__main__":

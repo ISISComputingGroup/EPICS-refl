@@ -1,9 +1,8 @@
 import unittest
 from math import radians, tan
+from unittest.mock import Mock, patch
 
-from hamcrest import *
-from mock import Mock, patch
-from parameterized import parameterized
+import pytest
 
 from ReflectometryServer import *
 from ReflectometryServer.beamline import BeamlineConfigurationInvalidException
@@ -89,7 +88,7 @@ class TestComponentBeamline(unittest.TestCase):
 
         result = beamline[0].beam_path_set_point.get_outgoing_beam()
 
-        assert_that(result, is_(position_and_angle(beam_start)))
+        assert result == position_and_angle(beam_start)
 
     def test_GIVEN_beam_line_contains_multiple_component_WHEN_beam_set_THEN_each_component_has_beam_out_which_is_effected_by_each_component_in_turn(
         self,
@@ -104,7 +103,7 @@ class TestComponentBeamline(unittest.TestCase):
         results = [component.beam_path_set_point.get_outgoing_beam() for component in beamline]
 
         for index, (result, expected_beam) in enumerate(zip(results, expected_beams)):
-            assert_that(result, position_and_angle(expected_beam), "in component {}".format(index))
+            assert result == position_and_angle(expected_beam), "in component {}".format(index)
 
     def test_GIVEN_beam_line_contains_multiple_component_WHEN_angle_on_mirror_changed_THEN_beam_positions_are_all_recalculated(
         self,
@@ -125,8 +124,8 @@ class TestComponentBeamline(unittest.TestCase):
         results = [component.beam_path_set_point.get_outgoing_beam() for component in beamline]
 
         for index, (result, expected_beam) in enumerate(zip(results, expected_beams)):
-            assert_that(
-                result, position_and_angle(expected_beam), "in component index {}".format(index)
+            assert result == position_and_angle(expected_beam), "in component index {}".format(
+                index
             )
 
     def test_GIVEN_beam_line_contains_multiple_component_WHEN_mirror_disabled_THEN_beam_positions_are_all_recalculated(
@@ -144,8 +143,8 @@ class TestComponentBeamline(unittest.TestCase):
         results = [component.beam_path_set_point.get_outgoing_beam() for component in beamline]
 
         for index, (result, expected_beam) in enumerate(zip(results, expected_beams)):
-            assert_that(
-                result, position_and_angle(expected_beam), "in component index {}".format(index)
+            assert result == position_and_angle(expected_beam), "in component index {}".format(
+                index
             )
 
 
@@ -163,7 +162,7 @@ class TestComponentBeamlineReadbacks(unittest.TestCase):
             CorrectedReadbackUpdate(1.0, None, None)
         )
 
-        assert_that(callback.called, is_(True))
+        assert callback.called is True
 
 
 class TestRealistic(unittest.TestCase):
@@ -182,15 +181,15 @@ class TestRealistic(unittest.TestCase):
         theta_angle = 2
         bl.parameter("theta").sp = theta_angle
 
-        assert_that(drives["s1_axis"].sp, is_(0))
+        assert drives["s1_axis"].sp == 0
 
         expected_s3_value = spacing * tan(radians(theta_angle * 2.0))
-        assert_that(drives["s3_axis"].sp, is_(expected_s3_value))
+        assert drives["s3_axis"].sp == expected_s3_value
 
         expected_det_value = 2 * spacing * tan(radians(theta_angle * 2.0))
-        assert_that(drives["det_axis"].sp, is_(expected_det_value))
+        assert drives["det_axis"].sp == expected_det_value
 
-        assert_that(drives["det_angle_axis"].sp, is_(2 * theta_angle))
+        assert drives["det_angle_axis"].sp == (2 * theta_angle)
 
     def test_GIVEN_beam_line_where_all_items_have_offset_WHEN_set_theta_THEN_motors_move_to_be_correct_distance_from_the_beam_theta_readback_is_correct_and_does_not_include_offset(
         self,
@@ -211,21 +210,21 @@ class TestRealistic(unittest.TestCase):
         theta_angle = 2.0
         bl.parameter("theta").sp = theta_angle
 
-        assert_that(drives["s1_axis"].sp, is_(s1_offset))
-        assert_that(bl.parameter("s1").rbv, is_(s1_offset))
+        assert drives["s1_axis"].sp == s1_offset
+        assert bl.parameter("s1").rbv == s1_offset
 
         expected_s3_value = spacing * tan(radians(theta_angle * 2.0)) + s3_offset
-        assert_that(drives["s3_axis"].sp, is_(expected_s3_value))
-        assert_that(bl.parameter("s3").rbv, is_(s3_offset))
+        assert drives["s3_axis"].sp == expected_s3_value
+        assert bl.parameter("s3").rbv == s3_offset
 
         expected_det_value = 2 * spacing * tan(radians(theta_angle * 2.0)) + det_offset
-        assert_that(drives["det_axis"].sp, is_(expected_det_value))
-        assert_that(bl.parameter("det").rbv, is_(det_offset))
+        assert drives["det_axis"].sp == expected_det_value
+        assert bl.parameter("det").rbv == det_offset
 
-        assert_that(drives["det_angle_axis"].sp, is_(2 * theta_angle + det_ang_offset))
-        assert_that(bl.parameter("det_angle").rbv, close_to(det_ang_offset, 1e-6))
+        assert drives["det_angle_axis"].sp == (2 * theta_angle + det_ang_offset)
+        assert bl.parameter("det_angle").rbv == pytest.approx(det_ang_offset, abs=1e-6, rel=0)
 
-        assert_that(bl.parameter("theta").rbv, close_to(theta_angle, 1e-6))
+        assert bl.parameter("theta").rbv == pytest.approx(theta_angle, abs=1e-6, rel=0)
 
     def test_GIVEN_beam_line_where_all_items_track_WHEN_set_theta_no_move_and_move_beamline_THEN_motors_move_to_be_on_the_beam(
         self,
@@ -243,15 +242,15 @@ class TestRealistic(unittest.TestCase):
         bl.parameter("theta").sp_no_move = theta_angle
         bl.move = 1
 
-        assert_that(drives["s1_axis"].sp, is_(0))
+        assert drives["s1_axis"].sp == 0
 
         expected_s3_value = spacing * tan(radians(theta_angle * 2.0))
-        assert_that(drives["s3_axis"].sp, is_(expected_s3_value))
+        assert drives["s3_axis"].sp == expected_s3_value
 
         expected_det_value = 2 * spacing * tan(radians(theta_angle * 2.0))
-        assert_that(drives["det_axis"].sp, is_(expected_det_value))
+        assert drives["det_axis"].sp == expected_det_value
 
-        assert_that(drives["det_angle_axis"].sp, is_(2 * theta_angle))
+        assert drives["det_angle_axis"].sp == (2 * theta_angle)
 
     def test_GIVEN_beam_line_where_all_items_track_but_one_axis_has_soft_limits_outside_of_range_WHEN_set_theta_no_move_and_move_beamline_THEN_motors_do_not_move(
         self,
@@ -271,10 +270,10 @@ class TestRealistic(unittest.TestCase):
         bl.parameter("theta").sp_no_move = theta_angle
         bl.move = 1
 
-        assert_that(drives["s1_axis"].sp, is_(0))
-        assert_that(drives["s3_axis"].sp, is_(0))
-        assert_that(drives["det_axis"].sp, is_(0))
-        assert_that(drives["det_angle_axis"].sp, is_(0))
+        assert drives["s1_axis"].sp == 0
+        assert drives["s3_axis"].sp == 0
+        assert drives["det_axis"].sp == 0
+        assert drives["det_angle_axis"].sp == 0
 
     def test_GIVEN_beam_line_which_is_in_disabled_mode_WHEN_set_theta_THEN_nothing_else_moves(self):
         spacing = 2.0
@@ -288,13 +287,13 @@ class TestRealistic(unittest.TestCase):
         theta_angle = 2
         bl.parameter("theta").sp = theta_angle
 
-        assert_that(drives["s1_axis"].sp, is_(0))
-        assert_that(drives["s3_axis"].sp, is_(0.0))
+        assert drives["s1_axis"].sp == 0
+        assert drives["s3_axis"].sp == 0.0
 
         expected_det_value = 2 * spacing * tan(radians(theta_angle * 2.0))
-        assert_that(drives["det_axis"].sp, is_(expected_det_value))
+        assert drives["det_axis"].sp == expected_det_value
 
-        assert_that(drives["det_angle_axis"].sp, is_(2 * theta_angle))
+        assert drives["det_angle_axis"].sp == (2 * theta_angle)
 
     @patch("ReflectometryServer.beam_path_calc.disable_mode_autosave")
     def test_GIVEN_beam_line_WHEN_set_disabled_THEN_incoming_beam_auto_saved(self, mock_auto_save):
@@ -315,17 +314,13 @@ class TestRealistic(unittest.TestCase):
         }
         for component in bl:
             save_name = component.name + "_sp"
-            assert_that(
-                calls_by_component[save_name],
-                is_(position_and_angle(component.beam_path_set_point._incoming_beam)),
-                "call autosaving {}".format(save_name),
-            )
+            assert calls_by_component[save_name] == position_and_angle(
+                component.beam_path_set_point._incoming_beam
+            ), "call autosaving {}".format(save_name)
             save_name = component.name + "_rbv"
-            assert_that(
-                calls_by_component[save_name],
-                is_(position_and_angle(component.beam_path_rbv._incoming_beam)),
-                "call autosaving {}".format(save_name),
-            )
+            assert calls_by_component[save_name] == position_and_angle(
+                component.beam_path_rbv._incoming_beam
+            ), "call autosaving {}".format(save_name)
 
     def test_GIVEN_negative_sm_angle_WHEN_calculating_bench_intercept_THEN_value_accepted_and_no_error_thrown(
         self,
@@ -339,7 +334,7 @@ class TestRealistic(unittest.TestCase):
         )
         bl.parameter("sm_angle").sp = sm_angle_to_set
 
-        assert_that(bl.parameter("sm_angle").sp_rbv, is_(sm_angle_to_set))
+        assert bl.parameter("sm_angle").sp_rbv == sm_angle_to_set
 
 
 class TestBeamlineValidation(unittest.TestCase):
@@ -347,19 +342,15 @@ class TestBeamlineValidation(unittest.TestCase):
         one = EmptyBeamlineParameter("same")
         two = EmptyBeamlineParameter("same")
 
-        assert_that(
-            calling(Beamline).with_args([], [one, two], [], []),
-            raises(BeamlineConfigurationInvalidException),
-        )
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            Beamline([], [one, two], [], [])
 
     def test_GIVEN_two_modes_with_same_name_WHEN_construct_THEN_error(self):
         one = BeamlineMode("same", [])
         two = BeamlineMode("same", [])
 
-        assert_that(
-            calling(Beamline).with_args([], [], [], [one, two]),
-            raises(BeamlineConfigurationInvalidException),
-        )
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            Beamline([], [], [], [one, two])
 
     def test_GIVEN_enable_disable_parameter_with_driver_that_has_no_offset_WHEN_construct_THEN_error(
         self,
@@ -370,10 +361,8 @@ class TestBeamlineValidation(unittest.TestCase):
         motor_axis = create_mock_axis("axis", 0, 0)
         driver = IocDriver(component, ChangeAxis.POSITION, motor_axis)
 
-        assert_that(
-            calling(Beamline).with_args([component], [beamline_parameter], [driver], [mode]),
-            raises(BeamlineConfigurationInvalidException),
-        )
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            Beamline([component], [beamline_parameter], [driver], [mode])
 
     def test_GIVEN_enable_disable_parameter_with_driver_that_has_only_angle_driver_WHEN_construct_THEN_error(
         self,
@@ -384,10 +373,8 @@ class TestBeamlineValidation(unittest.TestCase):
         motor_axis = create_mock_axis("axis", 0, 0)
         driver = IocDriver(component, ChangeAxis.ANGLE, motor_axis)
 
-        assert_that(
-            calling(Beamline).with_args([component], [beamline_parameter], [driver], [mode]),
-            raises(BeamlineConfigurationInvalidException),
-        )
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            Beamline([component], [beamline_parameter], [driver], [mode])
 
     def test_GIVEN_beamline_with_LONG_AXIS_parameter_before_POSITION_WHEN_construct_THEN_no_error(
         self,
@@ -402,7 +389,7 @@ class TestBeamlineValidation(unittest.TestCase):
         try:
             Beamline([component], beamline_parameters, [], [mode])
         except BeamlineConfigurationInvalidException:
-            assert_that(True, is_(False), "Beamline construction raised unexpected error")
+            pytest.fail("Beamline construction raised unexpected error")
 
     def test_GIVEN_beamline_with_POSITION_parameter_before_LONG_AXIS_WHEN_construct_THEN_error(
         self,
@@ -413,10 +400,8 @@ class TestBeamlineValidation(unittest.TestCase):
             AxisParameter("param_1", component, ChangeAxis.POSITION),
             AxisParameter("param_2", component, ChangeAxis.LONG_AXIS),
         ]
-        assert_that(
-            calling(Beamline).with_args([component], beamline_parameters, [], [mode]),
-            raises(BeamlineConfigurationInvalidException),
-        )
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            Beamline([component], beamline_parameters, [], [mode])
 
     def test_GIVEN_beamline_with_LONG_AXIS_driver_before_POSITION_WHEN_construct_THEN_no_error(
         self,
@@ -432,7 +417,7 @@ class TestBeamlineValidation(unittest.TestCase):
         try:
             Beamline([component], [], drivers, [mode])
         except BeamlineConfigurationInvalidException:
-            assert_that(True, is_(False), "Beamline construction raised unexpected error")
+            pytest.fail("Beamline construction raised unexpected error")
 
     def test_GIVEN_beamline_with_POSITION_driver_before_LONG_AXIS_WHEN_construct_THEN_error(self):
         mode = BeamlineMode("mode", [])
@@ -442,10 +427,8 @@ class TestBeamlineValidation(unittest.TestCase):
             IocDriver(component, ChangeAxis.POSITION, motor_axis[0]),
             IocDriver(component, ChangeAxis.LONG_AXIS, motor_axis[1]),
         ]
-        assert_that(
-            calling(Beamline).with_args([component], [], drivers, [mode]),
-            raises(BeamlineConfigurationInvalidException),
-        )
+        with pytest.raises(BeamlineConfigurationInvalidException):
+            Beamline([component], [], drivers, [mode])
 
 
 class TestBeamlineModeInitialization(unittest.TestCase):
@@ -547,17 +530,13 @@ class TestBeamlineModeInitialization(unittest.TestCase):
             for comp in bl
         }
 
-        assert_that(result[s1_comp_name][0], is_(position_and_angle(autosave_values[s1_comp_name])))
-        assert_that(result[s3_comp_name][0], is_(position_and_angle(autosave_values[s3_comp_name])))
-        assert_that(
-            result[theta_comp_name][0], is_(position_and_angle(autosave_values[theta_comp_name]))
-        )
+        assert result[s1_comp_name][0] == position_and_angle(autosave_values[s1_comp_name])
+        assert result[s3_comp_name][0] == position_and_angle(autosave_values[s3_comp_name])
+        assert result[theta_comp_name][0] == position_and_angle(autosave_values[theta_comp_name])
 
         # The detector incoming beam should be the same as the outgoing beam for theta because theta controls the
         # detector height
-        assert_that(
-            result[detector_comp_name][0], is_(position_and_angle(result[theta_comp_name][1]))
-        )
+        assert result[detector_comp_name][0] == position_and_angle(result[theta_comp_name][1])
 
 
 class TestRealisticWithAutosaveInit(unittest.TestCase):
@@ -571,23 +550,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
 
         bl, drives = DataMother.beamline_sm_theta_detector(expected_sm_angle, expected_theta)
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_theta_at_non_zero_WHEN_init_THEN_beamline_is_at_given_place(
@@ -599,23 +582,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
 
         bl, drives = DataMother.beamline_sm_theta_detector(expected_sm_angle, expected_theta)
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_det_offset_at_zero_WHEN_init_THEN_beamline_is_at_given_place(
@@ -630,23 +617,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             expected_sm_angle, expected_theta, autosave_theta_not_offset=False
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_det_offset_at_non_zero_WHEN_init_THEN_beamline_is_at_given_place(
@@ -661,29 +652,29 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             expected_sm_angle, expected_theta, expected_det_offset, autosave_theta_not_offset=False
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(
-            bl.parameter("det_pos").sp, is_(close_to(expected_det_offset, 1e-6)), "det position SP"
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
         )
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("det_pos").sp == pytest.approx(expected_det_offset, abs=1e-6, rel=0), (
+            "det position SP"
+        )
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(
+            expected_det_offset, abs=1e-6, rel=0
+        ), "det position SP RBV"
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
         )
-        assert_that(
-            bl.parameter("det_pos").sp_rbv,
-            is_(close_to(expected_det_offset, 1e-6)),
-            "det position SP RBV",
-        )
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_with_nonzero_beam_start_with_all_values_at_0_WHEN_init_THEN_beamline_is_at_given_place(
@@ -698,23 +689,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             expected_sm_angle, expected_theta, beam_angle=beam_start_angle
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_with_nonzero_beam_start_where_autosave_theta_at_0_WHEN_init_THEN_beamline_is_at_given_place(
@@ -729,23 +724,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             expected_sm_angle, expected_theta, beam_angle=beam_start_angle
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_with_nonzero_beam_start_where_autosave_theta_at_non_zero_WHEN_init_THEN_beamline_is_at_given_place(
@@ -760,23 +759,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             expected_sm_angle, expected_theta, beam_angle=beam_start_angle
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_with_nonzero_beam_start_where_autosave_det_offset_at_zero_WHEN_init_THEN_beamline_is_at_given_place(
@@ -795,23 +798,27 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             beam_angle=beam_start_angle,
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(bl.parameter("det_pos").sp, is_(close_to(0, 1e-6)), "det position SP")
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
+        )
+        assert bl.parameter("det_pos").sp == pytest.approx(0, abs=1e-6, rel=0), "det position SP"
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det position SP RBV"
         )
-        assert_that(bl.parameter("det_pos").sp_rbv, is_(close_to(0, 1e-6)), "det position SP RBV")
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
+        )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_with_nonzero_beam_start_where_autosave_det_offset_at_non_zero_WHEN_init_THEN_beamline_is_at_given_place(
@@ -831,29 +838,29 @@ class TestRealisticWithAutosaveInit(unittest.TestCase):
             beam_angle=beam_start_angle,
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(
-            bl.parameter("det_pos").sp, is_(close_to(expected_det_offset, 1e-6)), "det position SP"
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
         )
-        assert_that(bl.parameter("det_angle").sp, is_(close_to(0, 1e-6)), "det angle SP")
+        assert bl.parameter("det_pos").sp == pytest.approx(expected_det_offset, abs=1e-6, rel=0), (
+            "det position SP"
+        )
+        assert bl.parameter("det_angle").sp == pytest.approx(0, abs=1e-6, rel=0), "det angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
+        assert bl.parameter("det_pos").sp_rbv == pytest.approx(
+            expected_det_offset, abs=1e-6, rel=0
+        ), "det position SP RBV"
+        assert bl.parameter("det_angle").sp_rbv == pytest.approx(0, abs=1e-6, rel=0), (
+            "det angle SP RBV"
         )
-        assert_that(
-            bl.parameter("det_pos").sp_rbv,
-            is_(close_to(expected_det_offset, 1e-6)),
-            "det position SP RBV",
-        )
-        assert_that(bl.parameter("det_angle").sp_rbv, is_(close_to(0, 1e-6)), "det angle SP RBV")
 
 
 class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
@@ -870,39 +877,35 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
             expected_sm_angle, expected_theta, driver_bench_offset
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(
-            bl.parameter("bench_angle").sp,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle SP",
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
         )
+        assert bl.parameter("bench_angle").sp == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
-        )
-        assert_that(
-            bl.parameter("bench_angle").sp_rbv,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle SP RBV",
-        )
+        assert bl.parameter("bench_angle").sp_rbv == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle SP RBV"
 
-        assert_that(
-            bl.parameter("sm_angle").rbv, is_(close_to(expected_sm_angle, 1e-6)), "sm angle RBV"
+        assert bl.parameter("sm_angle").rbv == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle RBV"
         )
-        assert_that(bl.parameter("theta").rbv, is_(close_to(expected_theta, 1e-6)), "theta RBV")
-        assert_that(
-            bl.parameter("bench_angle").rbv,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle RBV",
+        assert bl.parameter("theta").rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta RBV"
         )
+        assert bl.parameter("bench_angle").rbv == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle RBV"
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_theta_at_0p1_and_bench_offset_2_WHEN_init_THEN_beamline_is_at_given_place(
@@ -917,39 +920,35 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
             expected_sm_angle, expected_theta, driver_bench_offset
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(
-            bl.parameter("bench_angle").sp,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle SP",
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
         )
+        assert bl.parameter("bench_angle").sp == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
-        )
-        assert_that(
-            bl.parameter("bench_angle").sp_rbv,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle SP RBV",
-        )
+        assert bl.parameter("bench_angle").sp_rbv == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle SP RBV"
 
-        assert_that(
-            bl.parameter("sm_angle").rbv, is_(close_to(expected_sm_angle, 1e-6)), "sm angle RBV"
+        assert bl.parameter("sm_angle").rbv == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle RBV"
         )
-        assert_that(bl.parameter("theta").rbv, is_(close_to(expected_theta, 1e-6)), "theta RBV")
-        assert_that(
-            bl.parameter("bench_angle").rbv,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle RBV",
+        assert bl.parameter("theta").rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta RBV"
         )
+        assert bl.parameter("bench_angle").rbv == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle RBV"
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_bench_offset_2_and_theta_0p1_WHEN_init_THEN_beamline_is_at_given_place(
@@ -964,39 +963,35 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
             expected_sm_angle, expected_theta, driver_bench_offset, autosave_bench_not_theta=True
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(
-            bl.parameter("bench_angle").sp,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle SP",
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
         )
+        assert bl.parameter("bench_angle").sp == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle SP"
 
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
-        )
-        assert_that(
-            bl.parameter("bench_angle").sp_rbv,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle SP RBV",
-        )
+        assert bl.parameter("bench_angle").sp_rbv == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle SP RBV"
 
-        assert_that(
-            bl.parameter("sm_angle").rbv, is_(close_to(expected_sm_angle, 1e-6)), "sm angle RBV"
+        assert bl.parameter("sm_angle").rbv == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle RBV"
         )
-        assert_that(bl.parameter("theta").rbv, is_(close_to(expected_theta, 1e-6)), "theta RBV")
-        assert_that(
-            bl.parameter("bench_angle").rbv,
-            is_(close_to(driver_bench_offset, 1e-6)),
-            "bench angle RBV",
+        assert bl.parameter("theta").rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta RBV"
         )
+        assert bl.parameter("bench_angle").rbv == pytest.approx(
+            driver_bench_offset, abs=1e-6, rel=0
+        ), "bench angle RBV"
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_ang_offset_2_and_theta_0p1_WHEN_init_THEN_beamline_is_at_given_place(
@@ -1012,34 +1007,34 @@ class TestRealisticWithAutosaveInitAndBench(unittest.TestCase):
         )
         for drive in drives.values():
             drive.trigger_rbv_change()
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
-        assert_that(bl.parameter("theta").sp, is_(close_to(expected_theta, 1e-6)), "theta SP")
-        assert_that(
-            bl.parameter("comp_angle").sp, is_(close_to(angle_offset, 1e-6)), "comp angle SP"
+        assert bl.parameter("theta").sp == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP"
         )
-
-        assert_that(
-            bl.parameter("sm_angle").sp_rbv,
-            is_(close_to(expected_sm_angle, 1e-6)),
-            "sm angle SP RBV",
-        )
-        assert_that(
-            bl.parameter("theta").sp_rbv, is_(close_to(expected_theta, 1e-6)), "theta SP RBV"
-        )
-        assert_that(
-            bl.parameter("comp_angle").sp_rbv,
-            is_(close_to(angle_offset, 1e-6)),
-            "comp angle SP RBV",
+        assert bl.parameter("comp_angle").sp == pytest.approx(angle_offset, abs=1e-6, rel=0), (
+            "comp angle SP"
         )
 
-        assert_that(
-            bl.parameter("sm_angle").rbv, is_(close_to(expected_sm_angle, 1e-6)), "sm angle RBV"
+        assert bl.parameter("sm_angle").sp_rbv == pytest.approx(
+            expected_sm_angle, abs=1e-6, rel=0
+        ), "sm angle SP RBV"
+        assert bl.parameter("theta").sp_rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta SP RBV"
         )
-        assert_that(bl.parameter("theta").rbv, is_(close_to(expected_theta, 1e-6)), "theta RBV")
-        assert_that(
-            bl.parameter("comp_angle").rbv, is_(close_to(angle_offset, 1e-6)), "comp angle RBV"
+        assert bl.parameter("comp_angle").sp_rbv == pytest.approx(angle_offset, abs=1e-6, rel=0), (
+            "comp angle SP RBV"
+        )
+
+        assert bl.parameter("sm_angle").rbv == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle RBV"
+        )
+        assert bl.parameter("theta").rbv == pytest.approx(expected_theta, abs=1e-6, rel=0), (
+            "theta RBV"
+        )
+        assert bl.parameter("comp_angle").rbv == pytest.approx(angle_offset, abs=1e-6, rel=0), (
+            "comp angle RBV"
         )
 
 
@@ -1055,7 +1050,7 @@ class TestBeamlineReadOnlyParameters(unittest.TestCase):
 
         result = beamline.beamline_constants
 
-        assert_that(result, is_([]))
+        assert result == []
 
     def test_GIVEN_there_are_no_beamline_constant_set_using_none_WHEN_get_beamline_constant_THEN_empty(
         self,
@@ -1064,7 +1059,7 @@ class TestBeamlineReadOnlyParameters(unittest.TestCase):
 
         result = beamline.beamline_constants
 
-        assert_that(result, is_([]))
+        assert result == []
 
     def test_GIVEN_there_are_beamline_constant_set_WHEN_get_beamline_constant_THEN_parameters_returned(
         self,
@@ -1074,25 +1069,26 @@ class TestBeamlineReadOnlyParameters(unittest.TestCase):
 
         result = beamline.beamline_constants
 
-        assert_that(result, is_(expected_parameters))
+        assert result == expected_parameters
 
 
-class TestComponentOutOfBeam(unittest.TestCase):
+class TestComponentOutOfBeam:
     @no_autosave
-    def setUp(self):
+    def setup_method(self):
         self.comp = Component("test_component", PositionAndAngle(0, 0, 90))
         self.IN_BEAM_VALUE = 0
         self.OUT_OF_BEAM_VALUE = -5
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "change_axis_to_set",
         [
-            (ChangeAxis.PHI,),
-            (ChangeAxis.CHI,),
-            (ChangeAxis.PSI,),
-            (ChangeAxis.TRANS,),
-            (ChangeAxis.HEIGHT,),
-            (ChangeAxis.POSITION,),
-        ]
+            ChangeAxis.PHI,
+            ChangeAxis.CHI,
+            ChangeAxis.PSI,
+            ChangeAxis.TRANS,
+            ChangeAxis.HEIGHT,
+            ChangeAxis.POSITION,
+        ],
     )
     def test_GIVEN_driver_on_component_has_no_out_of_beam_position_THEN_appropriate_change_axes_reports_not_having_out_of_beam_position(
         self, change_axis_to_set
@@ -1105,20 +1101,21 @@ class TestComponentOutOfBeam(unittest.TestCase):
         )
 
         for change_axis, component_axis in self.comp.beam_path_rbv.axis.items():
-            assert_that(component_axis.park_sequence_count, is_(0))
+            assert component_axis.park_sequence_count == 0
 
         for change_axis, component_axis in self.comp.beam_path_set_point.axis.items():
-            assert_that(component_axis.park_sequence_count, is_(0))
+            assert component_axis.park_sequence_count == 0
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "change_axis_to_set",
         [
-            (ChangeAxis.PHI,),
-            (ChangeAxis.CHI,),
-            (ChangeAxis.PSI,),
-            (ChangeAxis.TRANS,),
-            (ChangeAxis.HEIGHT,),
-            (ChangeAxis.POSITION,),
-        ]
+            ChangeAxis.PHI,
+            ChangeAxis.CHI,
+            ChangeAxis.PSI,
+            ChangeAxis.TRANS,
+            ChangeAxis.HEIGHT,
+            ChangeAxis.POSITION,
+        ],
     )
     def test_GIVEN_driver_on_component_has_out_of_beam_position_THEN_appropriate_change_axis_report_having_out_of_beam_position(
         self, change_axis_to_set
@@ -1133,25 +1130,26 @@ class TestComponentOutOfBeam(unittest.TestCase):
 
         for change_axis, component_axis in self.comp.beam_path_rbv.axis.items():
             if change_axis == change_axis_to_set:
-                assert_that(component_axis.park_sequence_count, is_(1))
+                assert component_axis.park_sequence_count == 1
             else:
-                assert_that(component_axis.park_sequence_count, is_(0))
+                assert component_axis.park_sequence_count == 0
 
         for change_axis, component_axis in self.comp.beam_path_set_point.axis.items():
             if change_axis == change_axis_to_set:
-                assert_that(component_axis.park_sequence_count, is_(1))
+                assert component_axis.park_sequence_count == 1
             else:
-                assert_that(component_axis.park_sequence_count, is_(0))
+                assert component_axis.park_sequence_count == 0
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "change_axis_to_set",
         [
-            (ChangeAxis.PHI,),
-            (ChangeAxis.CHI,),
-            (ChangeAxis.PSI,),
-            (ChangeAxis.TRANS,),
-            (ChangeAxis.HEIGHT,),
-            (ChangeAxis.POSITION,),
-        ]
+            ChangeAxis.PHI,
+            ChangeAxis.CHI,
+            ChangeAxis.PSI,
+            ChangeAxis.TRANS,
+            ChangeAxis.HEIGHT,
+            ChangeAxis.POSITION,
+        ],
     )
     def test_GIVEN_component_with_driver_with_out_of_beam_position_WHEN_motor_is_in_beam_THEN_component_axis_reports_in_beam(
         self, change_axis_to_set
@@ -1166,17 +1164,18 @@ class TestComponentOutOfBeam(unittest.TestCase):
         motor_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.axis[change_axis_to_set].is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "change_axis_to_set",
         [
-            (ChangeAxis.PHI,),
-            (ChangeAxis.CHI,),
-            (ChangeAxis.PSI,),
-            (ChangeAxis.TRANS,),
-            (ChangeAxis.HEIGHT,),
-            (ChangeAxis.POSITION,),
-        ]
+            ChangeAxis.PHI,
+            ChangeAxis.CHI,
+            ChangeAxis.PSI,
+            ChangeAxis.TRANS,
+            ChangeAxis.HEIGHT,
+            ChangeAxis.POSITION,
+        ],
     )
     def test_GIVEN_component_with_driver_with_out_of_beam_position_WHEN_motor_is_out_of_beam_THEN_component_axis_reports_out_of_beam(
         self, change_axis_to_set
@@ -1191,17 +1190,18 @@ class TestComponentOutOfBeam(unittest.TestCase):
         motor_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.axis[change_axis_to_set].is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "change_axis_to_set",
         [
-            (ChangeAxis.PHI,),
-            (ChangeAxis.CHI,),
-            (ChangeAxis.PSI,),
-            (ChangeAxis.TRANS,),
-            (ChangeAxis.HEIGHT,),
-            (ChangeAxis.POSITION,),
-        ]
+            ChangeAxis.PHI,
+            ChangeAxis.CHI,
+            ChangeAxis.PSI,
+            ChangeAxis.TRANS,
+            ChangeAxis.HEIGHT,
+            ChangeAxis.POSITION,
+        ],
     )
     def test_GIVEN_component_with_driver_with_out_of_beam_position_literal_WHEN_motor_is_out_of_beam_THEN_component_axis_reports_out_of_beam(
         self, change_axis_to_set
@@ -1215,17 +1215,18 @@ class TestComponentOutOfBeam(unittest.TestCase):
         motor_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.axis[change_axis_to_set].is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "change_axis_to_set",
         [
-            (ChangeAxis.PHI,),
-            (ChangeAxis.CHI,),
-            (ChangeAxis.PSI,),
-            (ChangeAxis.TRANS,),
-            (ChangeAxis.HEIGHT,),
-            (ChangeAxis.POSITION,),
-        ]
+            ChangeAxis.PHI,
+            ChangeAxis.CHI,
+            ChangeAxis.PSI,
+            ChangeAxis.TRANS,
+            ChangeAxis.HEIGHT,
+            ChangeAxis.POSITION,
+        ],
     )
     def test_GIVEN_component_with_driver_with_out_of_beam_position_literal_WHEN_motor_is_in_beam_THEN_component_axis_reports_in_beam(
         self, change_axis_to_set
@@ -1239,7 +1240,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         motor_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.axis[change_axis_to_set].is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_with_one_driver_with_out_of_beam_position_WHEN_axis_is_not_in_beam_THEN_in_beam_rbv_is_false(
         self,
@@ -1252,7 +1253,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         chi_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_with_one_driver_with_out_of_beam_position_WHEN_axis_is_in_beam_THEN_in_beam_rbv_is_true(
         self,
@@ -1265,7 +1266,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         chi_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_with_multiple_drivers_with_out_of_beam_position_WHEN_all_are_in_beam_THEN_in_beam_rbv_is_true(
         self,
@@ -1280,7 +1281,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         chi_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_with_multiple_axes_with_out_of_beam_position_WHEN_none_are_in_beam_THEN_in_beam_rbv_is_false(
         self,
@@ -1296,7 +1297,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         psi_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_with_multiple_axes_with_out_of_beam_position_WHEN_one_is_in_beam_THEN_in_beam_rbv_is_true(
         self,
@@ -1312,7 +1313,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         psi_axis.trigger_rbv_change()
         actual = self.comp.beam_path_rbv.is_in_beam
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_partially_in_beam_WHEN_setting_new_setpoint_for_axis_out_of_beam_THEN_driver_moves(
         self,
@@ -1339,7 +1340,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         psi_driver.perform_move(1)
         actual = psi_axis.sp
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_component_with_axis_with_out_of_beam_position_WHEN_in_beam_sp_changes_THEN_only_axis_with_out_of_beam_position_marked_as_changed(
         self,
@@ -1354,9 +1355,9 @@ class TestComponentOutOfBeam(unittest.TestCase):
 
         self.comp.beam_path_set_point.is_in_beam = False
 
-        assert_that(self.comp.beam_path_set_point.axis[ChangeAxis.CHI].is_changed, is_(True))
-        assert_that(self.comp.beam_path_set_point.axis[ChangeAxis.PSI].is_changed, is_(True))
-        assert_that(self.comp.beam_path_set_point.axis[ChangeAxis.PHI].is_changed, is_(False))
+        assert self.comp.beam_path_set_point.axis[ChangeAxis.CHI].is_changed is True
+        assert self.comp.beam_path_set_point.axis[ChangeAxis.PSI].is_changed is True
+        assert self.comp.beam_path_set_point.axis[ChangeAxis.PHI].is_changed is False
 
     def test_GIVEN_component_with_multiple_axes_with_out_of_beam_position_WHEN_setting_sp_THEN_in_beam_sp_moved_to_for_all_axes_with_out_of_beam_position(
         self,
@@ -1371,9 +1372,9 @@ class TestComponentOutOfBeam(unittest.TestCase):
 
         self.comp.beam_path_set_point.is_in_beam = False
 
-        assert_that(self.comp.beam_path_set_point.axis[ChangeAxis.CHI].is_in_beam, is_(False))
-        assert_that(self.comp.beam_path_set_point.axis[ChangeAxis.PSI].is_in_beam, is_(False))
-        assert_that(self.comp.beam_path_set_point.axis[ChangeAxis.PHI].is_in_beam, is_(True))
+        assert self.comp.beam_path_set_point.axis[ChangeAxis.CHI].is_in_beam is False
+        assert self.comp.beam_path_set_point.axis[ChangeAxis.PSI].is_in_beam is False
+        assert self.comp.beam_path_set_point.axis[ChangeAxis.PHI].is_in_beam is True
 
     def test_GIVEN_component_WHEN_adding_driver_with_out_of_beam_position_THEN_inbeam_parameter_listens_to_relevant_axis(
         self,
@@ -1385,7 +1386,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         IocDriver(self.comp, ChangeAxis.CHI, chi_axis, out_of_beam_positions=[out_of_beam_position])
         chi_axis.trigger_rbv_change()
 
-        assert_that(in_beam_param.rbv, is_(False))
+        assert in_beam_param.rbv is False
 
     def test_GIVEN_inbeam_parameter_on_component_WHEN_adding_driver_with_out_of_beam_position_THEN_parameter_gets_init_value(
         self,
@@ -1397,7 +1398,7 @@ class TestComponentOutOfBeam(unittest.TestCase):
         IocDriver(self.comp, ChangeAxis.CHI, chi_axis, out_of_beam_positions=[out_of_beam_position])
         chi_axis.trigger_rbv_change()
 
-        assert_that(in_beam_param.rbv, is_(False))
+        assert in_beam_param.rbv is False
 
     def test_GIVEN_inbeam_parameter_on_detector_WHEN_init_with_angle_in_beam_THEN_theta_is_defined(
         self,
@@ -1405,8 +1406,8 @@ class TestComponentOutOfBeam(unittest.TestCase):
         out_of_beam_pos = -5
         det_in, theta = DataMother.beamline_theta_detector(out_of_beam_pos, out_of_beam_pos, -2, 0)
 
-        assert_that(det_in.sp, is_(True))
-        assert_that(theta.sp, is_(0.0))
+        assert det_in.sp is True
+        assert theta.sp == 0.0
 
     def test_GIVEN_inbeam_parameter_on_detector_WHEN_init_with_pos_in_beam_THEN_theta_is_defined(
         self,
@@ -1414,8 +1415,8 @@ class TestComponentOutOfBeam(unittest.TestCase):
         out_of_beam_pos = -5
         det_in, theta = DataMother.beamline_theta_detector(-2, 0, out_of_beam_pos, out_of_beam_pos)
 
-        assert_that(det_in.sp, is_(True))
-        assert_that(theta.sp, is_(0.0))
+        assert det_in.sp is True
+        assert theta.sp == 0.0
 
     def test_GIVEN_inbeam_parameter_on_detector_WHEN_init_with_both_out_of_beam_THEN_theta_sp_is_0(
         self,
@@ -1426,15 +1427,16 @@ class TestComponentOutOfBeam(unittest.TestCase):
             out_of_beam_pos_z, out_of_beam_pos_z, out_of_beam_pos, out_of_beam_pos
         )
 
-        assert_that(det_in.sp, is_(False))
-        assert_that(theta.sp, is_(0))
+        assert det_in.sp is False
+        assert theta.sp == 0
 
 
-class TestComponentOutOfBeamFullBeamline(unittest.TestCase):
-    def setUp(self) -> None:
+class TestComponentOutOfBeamFullBeamline:
+    def setup_method(self) -> None:
         ConfigHelper.reset()
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "out_of_beam_positions, init_positions, expected_positions, expected_initial_inbeam",
         [
             (
                 (-2, -3, -4),
@@ -1484,28 +1486,28 @@ class TestComponentOutOfBeamFullBeamline(unittest.TestCase):
                 (1, 2, 3),
                 True,
             ),  # all axes in the beam, move to current position
-        ]
+        ],
     )
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_component_with_multiple_axes_out_of_beam_with_autosave_WHEN_init_and_move_in_THEN_component_moves_to_expected_palce(
         self,
+        mock_autosave,
         out_of_beam_positions,
         init_positions,
         expected_positions,
         expected_initial_inbeam,
-        mock_autosave,
     ):
         mock_autosave.read_parameter.side_effect = expected_positions
         axis_ang, axis_phi, axis_pos, inbeam = self.setup_beamline(
             out_of_beam_positions, init_positions
         )
-        assert_that(inbeam.sp, is_(expected_initial_inbeam))
+        assert inbeam.sp == expected_initial_inbeam
 
         inbeam.sp = True
 
-        assert_that(axis_pos.rbv, is_(expected_positions[0]))
-        assert_that(axis_ang.rbv, is_(expected_positions[1]))
-        assert_that(axis_phi.rbv, is_(expected_positions[2]))
+        assert axis_pos.rbv == expected_positions[0]
+        assert axis_ang.rbv == expected_positions[1]
+        assert axis_phi.rbv == expected_positions[2]
 
     def setup_beamline(
         self, out_of_beam_positions, init_positions, autosave_axes=True, autosave_inbeam=False
@@ -1552,12 +1554,15 @@ class TestComponentOutOfBeamFullBeamline(unittest.TestCase):
             )
         )
         beamline = get_configured_beamline()
-        assert_that(axis_ang.last_set_point_set, is_(None))  # set point wasn't set during init
-        assert_that(axis_pos.last_set_point_set, is_(None))  # set point wasn't set during init
-        assert_that(axis_phi.last_set_point_set, is_(None))  # set point wasn't set during init
+        assert axis_ang.last_set_point_set is None
+        assert axis_pos.last_set_point_set is None
+        assert axis_phi.last_set_point_set is None
         return axis_ang, axis_phi, axis_pos, inbeam
 
-    @parameterized.expand(TEST_PARAMETER_POSITION_SETS)
+    @pytest.mark.parametrize(
+        "out_of_beam_positions, init_positions, expected_positions, expected_initial_inbeam",
+        TEST_PARAMETER_POSITION_SETS,
+    )
     def test_GIVEN_component_with_multiple_axes_out_of_beam_no_auto_save_WHEN_init_and_move_in_THEN_component_moves_to_expected_palce(
         self, out_of_beam_positions, init_positions, expected_positions, expected_initial_inbeam
     ):
@@ -1565,36 +1570,39 @@ class TestComponentOutOfBeamFullBeamline(unittest.TestCase):
             out_of_beam_positions, init_positions, False
         )
 
-        assert_that(inbeam.sp, is_(expected_initial_inbeam))
+        assert inbeam.sp == expected_initial_inbeam
 
         inbeam.sp = True
 
-        assert_that(axis_pos.rbv, is_(expected_positions[0]))
-        assert_that(axis_ang.rbv, is_(expected_positions[1]))
-        assert_that(axis_phi.rbv, is_(expected_positions[2]))
+        assert axis_pos.rbv == expected_positions[0]
+        assert axis_ang.rbv == expected_positions[1]
+        assert axis_phi.rbv == expected_positions[2]
 
-    @parameterized.expand(TEST_PARAMETER_POSITION_SETS)
+    @pytest.mark.parametrize(
+        "out_of_beam_positions, init_positions, expected_positions, expected_initial_inbeam",
+        TEST_PARAMETER_POSITION_SETS,
+    )
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_component_with_multiple_axes_out_of_beam_with_autosave_not_no_value_WHEN_init_and_move_in_THEN_component_moves_to_expected_palce(
         self,
+        mock_autosave,
         out_of_beam_positions,
         init_positions,
         expected_positions,
         expected_initial_inbeam,
-        mock_autosave,
     ):
         mock_autosave.read_parameter.side_effect = [None, None, None]
         axis_ang, axis_phi, axis_pos, inbeam = self.setup_beamline(
             out_of_beam_positions, init_positions, True
         )
 
-        assert_that(inbeam.sp, is_(expected_initial_inbeam))
+        assert inbeam.sp == expected_initial_inbeam
 
         inbeam.sp = True
 
-        assert_that(axis_pos.rbv, is_(expected_positions[0]))
-        assert_that(axis_ang.rbv, is_(expected_positions[1]))
-        assert_that(axis_phi.rbv, is_(expected_positions[2]))
+        assert axis_pos.rbv == expected_positions[0]
+        assert axis_ang.rbv == expected_positions[1]
+        assert axis_phi.rbv == expected_positions[2]
 
     @patch("ReflectometryServer.beam_path_calc.parking_index_autosave")
     @patch("ReflectometryServer.parameters.param_bool_autosave")
@@ -1609,21 +1617,21 @@ class TestComponentOutOfBeamFullBeamline(unittest.TestCase):
             (-2, -3, -4), (-2, -3, -4), False, True
         )
 
-        assert_that(inbeam.sp, is_(expected_initial_inbeam))
+        assert inbeam.sp == expected_initial_inbeam
         for axis in [axis_pos, axis_ang, axis_phi]:
             axis.trigger_rbv_change()
-        assert_that(axis_ang.last_set_point_set, is_(None))  # set point wasn't set during init
-        assert_that(axis_pos.last_set_point_set, is_(None))  # set point wasn't set during init
-        assert_that(axis_phi.last_set_point_set, is_(None))  # set point wasn't set during init
+        assert axis_ang.last_set_point_set is None
+        assert axis_pos.last_set_point_set is None
+        assert axis_phi.last_set_point_set is None
 
         inbeam.sp = True
 
-        assert_that(axis_ang.rbv, is_(expected_position))
-        assert_that(axis_pos.rbv, is_(expected_position))
-        assert_that(axis_phi.rbv, is_(expected_position))
+        assert axis_ang.rbv == expected_position
+        assert axis_pos.rbv == expected_position
+        assert axis_phi.rbv == expected_position
 
 
-class TestComponentParkingSequence(unittest.TestCase):
+class TestComponentParkingSequence:
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
         new=Mock(return_value=None),
@@ -1646,8 +1654,8 @@ class TestComponentParkingSequence(unittest.TestCase):
 
         parameter.sp = False
 
-        assert_that(mock_axis.sp, is_(pos2))
-        assert_that(parameter.rbv, is_(False))
+        assert mock_axis.sp == pos2
+        assert parameter.rbv is False
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -1678,9 +1686,9 @@ class TestComponentParkingSequence(unittest.TestCase):
 
         parameter.sp = False
 
-        assert_that(mock_axis1.all_setpoints, is_([pos1]))
-        assert_that(mock_axis2.all_setpoints, is_(expected_sequence))
-        assert_that(parameter.rbv, is_(False))
+        assert mock_axis1.all_setpoints == [pos1]
+        assert mock_axis2.all_setpoints == expected_sequence
+        assert parameter.rbv is False
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -1713,9 +1721,9 @@ class TestComponentParkingSequence(unittest.TestCase):
 
         parameter.sp = False
 
-        assert_that(mock_axis1.all_setpoints, is_([pos1]))
-        assert_that(mock_axis2.all_setpoints, is_(expected_sequence))
-        assert_that(parameter.rbv, is_(False))
+        assert mock_axis1.all_setpoints == [pos1]
+        assert mock_axis2.all_setpoints == expected_sequence
+        assert parameter.rbv is False
 
     @patch("ReflectometryServer.beam_path_calc.parking_index_autosave")
     def test_GIVEN_sequence_and_autosave_position_not_at_end_of_sequence_WHEN_init_THEN_init_error_and_autosave_overwriten(
@@ -1725,7 +1733,7 @@ class TestComponentParkingSequence(unittest.TestCase):
         comp = Component("comp name", PositionAndAngle(0, 0, 90))
         mock_axis1 = create_mock_axis("axis_motor1", 0, 1)
 
-        with self.assertRaises(BeamlineConfigurationParkAutosaveInvalidException):
+        with pytest.raises(BeamlineConfigurationParkAutosaveInvalidException):
             IocDriver(
                 comp,
                 ChangeAxis.HEIGHT,
@@ -1735,7 +1743,8 @@ class TestComponentParkingSequence(unittest.TestCase):
 
         auto_save.write_parameter.assert_called()
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "auto_save_value, sequence",
         [
             (None, [1]),  # unparked
             (0, [1]),  # last value in length 1 sequence
@@ -1744,11 +1753,11 @@ class TestComponentParkingSequence(unittest.TestCase):
                 5,
                 [1, 2],
             ),  # after the last value in a sequence (it may be a different sequence this parked in)
-        ]
+        ],
     )
     @patch("ReflectometryServer.beam_path_calc.parking_index_autosave")
     def test_GIVEN_sequence_and_autosave_position_ok_WHEN_init_THEN_no_error(
-        self, auto_save_value, sequence, auto_save
+        self, auto_save, auto_save_value, sequence
     ):
         auto_save.read_parameter.return_value = auto_save_value
         comp = Component("comp name", PositionAndAngle(0, 0, 90))
@@ -1787,8 +1796,8 @@ class TestComponentParkingSequence(unittest.TestCase):
         parameter.sp = False
         parameter.sp = True
 
-        assert_that(mock_axis1.all_setpoints, is_(expected_motor1_sps))
-        assert_that(mock_axis2.all_setpoints, is_(expected_motor2_sps))
+        assert mock_axis1.all_setpoints == expected_motor1_sps
+        assert mock_axis2.all_setpoints == expected_motor2_sps
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -1819,8 +1828,8 @@ class TestComponentParkingSequence(unittest.TestCase):
         parameter.sp = False
         parameter.sp = True
 
-        assert_that(mock_axis1.all_setpoints, is_(expected_motor1_sps))
-        assert_that(mock_axis2.all_setpoints, is_(expected_motor2_sps))
+        assert mock_axis1.all_setpoints == expected_motor1_sps
+        assert mock_axis2.all_setpoints == expected_motor2_sps
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -1856,8 +1865,8 @@ class TestComponentParkingSequence(unittest.TestCase):
         mock_axis2.trigger_rbv_change()  # this is not quite how it happens on start up where this is generated during
         # the initalise but it is good enough
 
-        assert_that(mock_axis1.all_setpoints, is_([]))
-        assert_that(mock_axis2.all_setpoints, is_([]))
+        assert mock_axis1.all_setpoints == []
+        assert mock_axis2.all_setpoints == []
 
     @patch(
         "ReflectometryServer.beam_path_calc.parking_index_autosave.read_parameter",
@@ -1897,8 +1906,8 @@ class TestComponentParkingSequence(unittest.TestCase):
         mock_axis2.trigger_rbv_change()  # this is not quite how it happens on start up where this is generated during
         # the initalise but it is good enough
 
-        assert_that(mock_axis1.all_setpoints, is_([]))
-        assert_that(mock_axis2.all_setpoints, is_([]))
+        assert mock_axis1.all_setpoints == []
+        assert mock_axis2.all_setpoints == []
 
 
 if __name__ == "__main__":
