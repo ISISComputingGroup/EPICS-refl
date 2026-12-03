@@ -1,15 +1,14 @@
 import unittest
 from math import radians, sqrt, tan
 
-from hamcrest import *
-from parameterized import parameterized
+import pytest
 
 from ReflectometryServer.geometry import Position, PositionAndAngle
 from ReflectometryServer.movement_strategy import ANGULAR_TOLERANCE, LinearMovementCalc
 from ReflectometryServer.test_modules.utils import position
 
 
-class TestMovementIntercept(unittest.TestCase):
+class TestMovementIntercept:
     def test_GIVEN_movement_and_beam_at_the_same_angle_WHEN_get_intercept_THEN_raises_calc_error(
         self,
     ):
@@ -17,7 +16,8 @@ class TestMovementIntercept(unittest.TestCase):
         movement = LinearMovementCalc(PositionAndAngle(1, 1, angle))
         beam = PositionAndAngle(0, 0, angle)
 
-        assert_that(calling(movement.calculate_interception).with_args(beam), raises(ValueError))
+        with pytest.raises(ValueError):
+            movement.calculate_interception(beam)
 
     def test_GIVEN_movement_and_beam_at_the_same_angle_within_tolerance_WHEN_get_intercept_THEN_raises_calc_error(
         self,
@@ -27,7 +27,8 @@ class TestMovementIntercept(unittest.TestCase):
         movement = LinearMovementCalc(PositionAndAngle(1, 1, angle + tolerance * 0.99))
         beam = PositionAndAngle(0, 0, angle)
 
-        assert_that(calling(movement.calculate_interception).with_args(beam), raises(ValueError))
+        with pytest.raises(ValueError):
+            movement.calculate_interception(beam)
 
     def test_GIVEN_movement_and_beam_at_the_opposite_angles_within_tolerance_WHEN_get_intercept_THEN_raises_calc_error(
         self,
@@ -37,7 +38,8 @@ class TestMovementIntercept(unittest.TestCase):
         movement = LinearMovementCalc(PositionAndAngle(1, 1, angle + tolerance * 0.99))
         beam = PositionAndAngle(0, 0, angle)
 
-        assert_that(calling(movement.calculate_interception).with_args(beam), raises(ValueError))
+        with pytest.raises(ValueError):
+            movement.calculate_interception(beam)
 
     def test_GIVEN_movement_perpendicular_to_z_at_beam_angle_0_WHEN_get_intercept_THEN_position_is_initial_position(
         self,
@@ -49,7 +51,7 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(y, z))))
+        assert result == position(Position(y, z))
 
     def test_GIVEN_movement_perpendicular_to_z_at_beam_angle_10_WHEN_get_intercept_THEN_position_is_z_as_initial_y_as_right_angle_triangle(
         self,
@@ -63,7 +65,7 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(expected_y, z))))
+        assert result == position(Position(expected_y, z))
 
     def test_GIVEN_movement_anti_perpendicular_to_z_at_beam_angle_10_WHEN_get_intercept_THEN_position_is_z_as_initial_y_as_right_angle_triangle(
         self,
@@ -77,7 +79,7 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(expected_y, z))))
+        assert result == position(Position(expected_y, z))
 
     def test_GIVEN_beam_perpendicular_to_z_at_movement_angle_10_WHEN_get_intercept_THEN_position_is_z_as_initial_y_as_right_angle_triangle(
         self,
@@ -92,9 +94,9 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(expected_y, beam_z))))
+        assert result == position(Position(expected_y, beam_z))
 
-    @parameterized.expand([(180,), (0,)])
+    @pytest.mark.parametrize("angle", [180, 0])
     def test_GIVEN_movement_45_to_z_at_beam_angle_along_z_WHEN_get_intercept_THEN_position_is_initial_position(
         self, angle
     ):
@@ -105,7 +107,7 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(y, z))))
+        assert result == position(Position(y, z))
 
     def test_GIVEN_movement_0_to_z_and_beam_angle_45_WHEN_get_intercept_THEN_position_is_on_movement_axis(
         self,
@@ -119,7 +121,7 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(expected_y, expected_z))))
+        assert result == position(Position(expected_y, expected_z))
 
     def test_GIVEN_movement_20_to_z_and_beam_angle_45_WHEN_get_intercept_THEN_position_is_on_movement_axis(
         self,
@@ -135,7 +137,7 @@ class TestMovementIntercept(unittest.TestCase):
 
         result = movement.calculate_interception(beam)
 
-        assert_that(result, is_(position(Position(expected_y, expected_z))))
+        assert result == position(Position(expected_y, expected_z))
 
     def test_GIVEN_displacement_WHEN_calculating_position_in_mantid_coordinates_THEN_coordinates_at_given_displacement_are_returned(
         self,
@@ -148,7 +150,7 @@ class TestMovementIntercept(unittest.TestCase):
         displacement = 5
         result = movement.position_in_mantid_coordinates(displacement)
 
-        assert_that(result, is_(position(Position(displacement, z))))
+        assert result == position(Position(displacement, z))
 
     def test_GIVEN_movement_45_to_z_at_beam_along_z_WHEN_z_of_movement_axis_changes_THEN_position_is_new_z(
         self,
@@ -160,12 +162,12 @@ class TestMovementIntercept(unittest.TestCase):
         beam = PositionAndAngle(y, 0, 0)
 
         result = movement.calculate_interception(beam)
-        assert_that(result, is_(position(Position(y, z))))
+        assert result == position(Position(y, z))
 
         movement.offset_position_at_zero(Position(0, z_offset))
 
         result = movement.calculate_interception(beam)
-        assert_that(result, is_(position(Position(y, z + z_offset))))
+        assert result == position(Position(y, z + z_offset))
 
     def test_GIVEN_movement_45_to_z_at_beam_offset_along_z_WHEN_z_of_movement_axis_changes_THEN_position_is_as_expected(
         self,
@@ -178,12 +180,12 @@ class TestMovementIntercept(unittest.TestCase):
         beam = PositionAndAngle(beam_y, 0, 0)
 
         result = movement.calculate_interception(beam)
-        assert_that(result, is_(position(Position(beam_y, z + beam_y))))
+        assert result == position(Position(beam_y, z + beam_y))
 
         movement.offset_position_at_zero(Position(0, z_offset))
 
         result = movement.calculate_interception(beam)
-        assert_that(result, is_(position(Position(beam_y, z + beam_y + z_offset))))
+        assert result == position(Position(beam_y, z + beam_y + z_offset))
 
     def test_GIVEN_movement_perp_to_z_at_beam_angle_45_WHEN_z_of_movement_axis_changes_THEN_position_is_as_expected(
         self,
@@ -195,15 +197,15 @@ class TestMovementIntercept(unittest.TestCase):
         beam = PositionAndAngle(0, 0, 45)
 
         result = movement.calculate_interception(beam)
-        assert_that(result, is_(position(Position(z, z))))
+        assert result == position(Position(z, z))
 
         movement.offset_position_at_zero(Position(0, z_offset))
 
         result = movement.calculate_interception(beam)
-        assert_that(result, is_(position(Position(z + z_offset, z + z_offset))))
+        assert result == position(Position(z + z_offset, z + z_offset))
 
 
-class TestMovementRelativeToBeam(unittest.TestCase):
+class TestMovementRelativeToBeam:
     def test_GIVEN_movement_along_y_WHEN_set_position_relative_to_beam_to_0_THEN_position_is_at_intercept(
         self,
     ):
@@ -216,7 +218,7 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(result, is_(position(Position(beam_intercept.y, beam_intercept.z))))
+        assert result == position(Position(beam_intercept.y, beam_intercept.z))
 
     def test_GIVEN_movement_along_y_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_above_intercept(
         self,
@@ -229,7 +231,7 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(result, is_(position(Position(beam_intercept.y + dist, beam_intercept.z))))
+        assert result == position(Position(beam_intercept.y + dist, beam_intercept.z))
 
     def test_GIVEN_movement_along_z_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_along_intercept(
         self,
@@ -242,9 +244,9 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(result, is_(position(Position(beam_intercept.y, beam_intercept.z + dist))))
+        assert result == position(Position(beam_intercept.y, beam_intercept.z + dist))
 
-    @parameterized.expand([(0,), (360,), (-360,)])
+    @pytest.mark.parametrize("add_angle", [0, 360, -360])
     def test_GIVEN_movement_at_30_to_z__beam_intercept_above_and_to_the_right_of_zero_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_along_intercept(
         self, add_angle
     ):
@@ -258,16 +260,11 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(
-            result,
-            is_(
-                position(
-                    Position(beam_intercept.y + dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
-                )
-            ),
+        assert result == position(
+            Position(beam_intercept.y + dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
         )
 
-    @parameterized.expand([(0,), (360,), (-360,)])
+    @pytest.mark.parametrize("add_angle", [0, 360, -360])
     def test_GIVEN_movement_at_30_to_z_beam_intercept_below_and_to_the_left_of_zero_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_along_intercept(
         self, add_angle
     ):
@@ -281,16 +278,11 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(
-            result,
-            is_(
-                position(
-                    Position(beam_intercept.y + dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
-                )
-            ),
+        assert result == position(
+            Position(beam_intercept.y + dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
         )
 
-    @parameterized.expand([(0,), (360,), (-360,)])
+    @pytest.mark.parametrize("add_angle", [0, 360, -360])
     def test_GIVEN_movement_at_30_to_z_beam_intercept_is_at_zero_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_along_intercept(
         self, add_angle
     ):
@@ -303,16 +295,11 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(
-            result,
-            is_(
-                position(
-                    Position(beam_intercept.y + dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
-                )
-            ),
+        assert result == position(
+            Position(beam_intercept.y + dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
         )
 
-    @parameterized.expand([(0,), (360,), (-360,)])
+    @pytest.mark.parametrize("add_angle", [0, 360, -360])
     def test_GIVEN_movement_at_minus_30_to_z_beam_intercept_above_and_to_the_left_of_zero_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_along_intercept(
         self, add_angle
     ):
@@ -326,16 +313,11 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(
-            result,
-            is_(
-                position(
-                    Position(beam_intercept.y - dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
-                )
-            ),
+        assert result == position(
+            Position(beam_intercept.y - dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
         )
 
-    @parameterized.expand([(0,), (360,), (-360,)])
+    @pytest.mark.parametrize("add_angle", [0, 360, -360])
     def test_GIVEN_movement_at_minus_30_and_similar_to_z_beam_intercept_below_and_to_the_right_of_zero_WHEN_set_position_relative_to_beam_to_10_THEN_position_is_at_10_along_intercept(
         self, add_angle
     ):
@@ -349,18 +331,13 @@ class TestMovementRelativeToBeam(unittest.TestCase):
         movement.set_distance_relative_to_beam(beam, dist)
         result = movement.position_in_mantid_coordinates()
 
-        assert_that(
-            result,
-            is_(
-                position(
-                    Position(beam_intercept.y - dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
-                )
-            ),
+        assert result == position(
+            Position(beam_intercept.y - dist / 2.0, beam_intercept.z + dist * sqrt(3) / 2.0)
         )
 
 
-class TestMovementValueObserver(unittest.TestCase):
-    @parameterized.expand([(1,), (1.8,)])
+class TestMovementValueObserver:
+    @pytest.mark.parametrize("expected_value", [1, 1.8])
     def test_GIVEN_set_point_value_set_WHEN_there_is_a_value_observer_THEN_observer_triggered_with_new_value(
         self, expected_value
     ):
@@ -371,7 +348,7 @@ class TestMovementValueObserver(unittest.TestCase):
 
         result = movement.get_distance_relative_to_beam(beam)
 
-        assert_that(result, is_(expected_value))
+        assert result == expected_value
 
 
 if __name__ == "__main__":

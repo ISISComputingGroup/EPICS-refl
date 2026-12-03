@@ -1,7 +1,5 @@
 import unittest
 
-from hamcrest import *
-
 from ReflectometryServer.beamline import Beamline, BeamlineMode
 from ReflectometryServer.components import Component, ReflectingComponent
 from ReflectometryServer.geometry import ChangeAxis, PositionAndAngle
@@ -71,7 +69,7 @@ class TestComponentBeamline(unittest.TestCase):
             self.ideal_sample_point.beam_path_set_point.get_outgoing_beam().angle
             - self.ideal_sample_point.beam_path_set_point._incoming_beam.angle
         )
-        assert_that(reflection_angle, is_(theta_set * 2.0))
+        assert reflection_angle == (theta_set * 2.0)
 
     def test_GIVEN_beam_line_contains_active_super_mirror_WHEN_set_theta_THEN_angle_between_incoming_and_outgoing_beam_is_correct(
         self,
@@ -87,7 +85,7 @@ class TestComponentBeamline(unittest.TestCase):
             self.ideal_sample_point.beam_path_set_point.get_outgoing_beam().angle
             - self.ideal_sample_point.beam_path_set_point._incoming_beam.angle
         )
-        assert_that(reflection_angle, is_(theta_set * 2.0))
+        assert reflection_angle == (theta_set * 2.0)
 
     def test_GIVEN_beam_line_contains_active_super_mirror_WHEN_angle_set_THEN_angle_between_incoming_and_outgoing_beam_is_correct(
         self,
@@ -103,7 +101,7 @@ class TestComponentBeamline(unittest.TestCase):
             self.ideal_sample_point.beam_path_set_point.get_outgoing_beam().angle
             - self.ideal_sample_point.beam_path_set_point._incoming_beam.angle
         )
-        assert_that(reflection_angle, is_(theta_set * 2.0))
+        assert reflection_angle == (theta_set * 2.0)
 
 
 if __name__ == "__main__":

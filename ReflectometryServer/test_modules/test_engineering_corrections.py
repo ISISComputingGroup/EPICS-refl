@@ -1,11 +1,10 @@
 import io
 import os
 import unittest
+from unittest.mock import Mock, patch
 
 import numpy as np
-from hamcrest import *
-from mock import Mock, patch
-from parameterized import parameterized
+import pytest
 from server_common.observable import observable
 
 from ReflectometryServer import AxisParameter, Component, TiltingComponent, beamline_configuration
@@ -39,8 +38,8 @@ class TestEngineeringCorrections(unittest.TestCase):
             out_of_beam_positions=[OUT_OF_BEAM_POSITION],
             engineering_correction=ConstantCorrection(correction),
         )
-        comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed = (
-            lambda: True
+        comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed = lambda: (
+            True
         )  # simulate that the component has requested a change
         comp.beam_path_set_point.in_beam_manager.parking_index = 0  # The parking index is normally set initialised either through autosave or through initialise on the motor
         return driver, mock_axis, comp
@@ -55,7 +54,7 @@ class TestEngineeringCorrections(unittest.TestCase):
 
         result = mock_axis.sp
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_engineering_correction_offset_of_1_on_angle_driver_WHEN_driver_told_to_go_to_0_THEN_pv_sent_to_1(
         self,
@@ -69,14 +68,14 @@ class TestEngineeringCorrections(unittest.TestCase):
             mock_axis,
             engineering_correction=ConstantCorrection(expected_correction),
         )
-        comp.beam_path_set_point.axis[ChangeAxis.ANGLE].is_changed = (
-            lambda: True
+        comp.beam_path_set_point.axis[ChangeAxis.ANGLE].is_changed = lambda: (
+            True
         )  # simulate that the component has requested a change
         driver.perform_move(1)
 
         result = mock_axis.sp
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_driver_is_at_2_THEN_read_back_is_at_1(
         self,
@@ -84,18 +83,18 @@ class TestEngineeringCorrections(unittest.TestCase):
         expected_correct_value = 1
         correction = 1
         move_to = expected_correct_value + correction
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        _driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
         mock_axis.sp = move_to
 
         result = comp.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(result, is_(close_to(expected_correct_value, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correct_value, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_at_set_point_THEN_at_target_setpoint_is_true(
         self,
     ):
         correction = 4
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        driver, _mock_axis, comp = self._setup_driver_axis_and_correction(correction)
         comp.beam_path_set_point.axis[ChangeAxis.POSITION].set_displacement(
             CorrectedReadbackUpdate(2, None, None)
         )
@@ -103,24 +102,24 @@ class TestEngineeringCorrections(unittest.TestCase):
 
         result = driver.at_target_setpoint()
 
-        assert_that(result, is_(True), "Axis is at set point")
+        assert result is True, "Axis is at set point"
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_construct_THEN_rbv_set_correctly(self):
         correction = 4
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        driver, _mock_axis, _comp = self._setup_driver_axis_and_correction(correction)
 
         result = driver.rbv_cache()
 
-        assert_that(result, is_(-1 * correction))
+        assert result == (-1 * correction)
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_initialise_THEN_rbv_set_correctly(self):
         correction = 4
-        driver, mock_axis, comp = self._setup_driver_axis_and_correction(correction)
+        driver, _mock_axis, comp = self._setup_driver_axis_and_correction(correction)
         driver.initialise()
 
         result = comp.beam_path_set_point.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(result, is_(-1 * correction))
+        assert result == (-1 * correction)
 
     def test_GIVEN_engineering_correction_offset_of_1_and_out_of_beam_WHEN_initialise_THEN_sp_set_correctly(
         self,
@@ -132,7 +131,7 @@ class TestEngineeringCorrections(unittest.TestCase):
 
         result = comp.beam_path_set_point.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(result, is_(OUT_OF_BEAM_POSITION.get_final_position()))
+        assert result == OUT_OF_BEAM_POSITION.get_final_position()
 
     def test_GIVEN_engineering_correction_offset_of_1_on_angle_driver_WHEN_initialise_THEN_rbv_set_correctly(
         self,
@@ -147,7 +146,7 @@ class TestEngineeringCorrections(unittest.TestCase):
 
         result = comp.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement()
 
-        assert_that(result, is_(-1 * correction))
+        assert result == (-1 * correction)
 
 
 class TestEngineeringCorrectionsPureFunction(unittest.TestCase):
@@ -164,7 +163,7 @@ class TestEngineeringCorrectionsPureFunction(unittest.TestCase):
 
         result = engineering_correction.to_axis(value)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_user_function_engineering_correction_which_adds_a_correction_of_the_setpoint_on_WHEN_set_value_on_axis_THEN_value_is_double_what_was_set(
         self,
@@ -180,7 +179,7 @@ class TestEngineeringCorrectionsPureFunction(unittest.TestCase):
 
         result = engineering_correction.to_axis(value)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_user_function_engineering_correction_which_adds_a_correction_of_the_setpoint_on_WHEN_get_value_from_axis_THEN_value_is_that_value_minus_the_setpoint(
         self,
@@ -197,7 +196,7 @@ class TestEngineeringCorrectionsPureFunction(unittest.TestCase):
 
         result = engineering_correction.from_axis(axis_readback, setpoint)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_user_function_engineering_correction_which_adds_setpoint_and_beamline_param_WHEN_set_value_on_axis_THEN_value_is_twice_value_plus_beamline_parameter_value(
         self,
@@ -217,7 +216,7 @@ class TestEngineeringCorrectionsPureFunction(unittest.TestCase):
 
         result = engineering_correction.to_axis(value)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_user_function_engineering_correction_which_throws_WHEN_set_value_on_axis_THEN_0_correction(
         self,
@@ -229,14 +228,15 @@ class TestEngineeringCorrectionsPureFunction(unittest.TestCase):
 
         result = engineering_correction.to_axis(0)
 
-        assert_that(result, is_(close_to(0, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(0, abs=FLOAT_TOLERANCE, rel=0)
 
 
-class TestEngineeringCorrectionsLinear(unittest.TestCase):
-    def setUp(self):
+class TestEngineeringCorrectionsLinear:
+    def setup_method(self):
         self._file_contents = ""
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "value, expected_correction",
         [
             (1.0, 1.234),  # first point in grid
             (2.0, 4.0),  # second point in grid
@@ -244,7 +244,7 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
             (1.25, (4.0 - 1.234) / 4 + 1.234),  # quarter of the way between 1st and 2nd point
             (0.9, 0),  # outside the grid before first point
             (3.1, 0),  # outside the grid after last point
-        ]
+        ],
     )
     def test_GIVEN_interp_with_1D_points_based_on_setpoint_of_axis_WHEN_request_a_point_THEN_correction_returned_for_that_point_with_interpolation_if_needed(
         self, value, expected_correction
@@ -271,9 +271,10 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
 
         result = interp.correction(value)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "value, expected_correction",
         [
             (1.0, 1.234),  # first point in grid
             (2.0, 4.0),  # second point in grid
@@ -281,7 +282,7 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
             (1.25, (4.0 - 1.234) / 4 + 1.234),  # quarter of the way between 1st and 2nd point
             (0.9, 0),  # outside the grid before first point
             (3.1, 0),  # outside the grid after last point
-        ]
+        ],
     )
     def test_GIVEN_interp_with_1D_points_based_on_setpoint_of_beamline_parameter_WHEN_request_a_point_THEN_correction_returned_for_that_point_with_interpolation_if_needed(
         self, value, expected_correction
@@ -313,9 +314,10 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
 
         result = interp.correction(0)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
-    @parameterized.expand(
+    @pytest.mark.parametrize(
+        "value, theta, expected_correction",
         [
             (1.0, 1.0, 1.234),  # first point in grid
             (2.0, 6.0, 5.0),  # second point in grid
@@ -336,7 +338,7 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
             ),  # halfway between 1st, 2nd, 3rd and 4th point
             (0.9, 1.1, 0),  # outside the grid in value
             (2.1, 6.1, 0),  # outside the grid in theta
-        ]
+        ],
     )
     def test_GIVEN_interp_with_2D_points_based_on_setpoint_of_beamline_parameter_WHEN_request_a_point_THEN_correction_returned_for_that_point_with_interpolation_if_needed(
         self, value, theta, expected_correction
@@ -357,7 +359,7 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
 
         result = interp.correction(value)
 
-        assert_that(result, is_(close_to(expected_correction, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(expected_correction, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_interp_with_1D_points_based_on_setpoint_of_beamline_parameter_WHEN_column_name_not_beamline_name_THEN_error_in_initialise(
         self,
@@ -383,12 +385,8 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
         comp = Component("param_comp", setup=PositionAndAngle(0, 0, 90))
         beamline_parameter = AxisParameter("not theta", comp, ChangeAxis.POSITION)
 
-        assert_that(
-            calling(InterpolateGridDataCorrectionFromProvider).with_args(
-                grid_data_provider, beamline_parameter
-            ),
-            raises(ValueError),
-        )
+        with pytest.raises(ValueError):
+            InterpolateGridDataCorrectionFromProvider(grid_data_provider, beamline_parameter)
 
     def test_GIVEN_interp_with_1D_points_based_on_setpoint_of_beamline_parameter_which_has_not_been_initialised_WHEN_request_a_point_THEN_correction_0_returned(
         self,
@@ -419,7 +417,7 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
 
         result = interp.correction(0)
 
-        assert_that(result, is_(close_to(0, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(0, abs=FLOAT_TOLERANCE, rel=0)
 
     def test_GIVEN_interp_with_1D_points_based_on_setpoint_of_driver_which_has_not_been_initialised_WHEN_request_a_point_THEN_correction_0_returned(
         self,
@@ -442,21 +440,22 @@ class TestEngineeringCorrectionsLinear(unittest.TestCase):
         grid_data_provider.corrections = np.array([1.234, 4.0, 6.0])
         grid_data_provider.read = lambda: None
 
-        comp = Component("param_comp", setup=PositionAndAngle(0, 0, 90))
+        Component("param_comp", setup=PositionAndAngle(0, 0, 90))
 
         interp = InterpolateGridDataCorrectionFromProvider(grid_data_provider)
         interp.grid_data_provider = grid_data_provider
 
         result = interp.init_from_axis(0)
 
-        assert_that(result, is_(close_to(0, FLOAT_TOLERANCE)))
+        assert result == pytest.approx(0, abs=FLOAT_TOLERANCE, rel=0)
 
 
 class Test1DInterpolationFileReader(unittest.TestCase):
     def test_GIVEN_file_reader_WHEN_file_does_not_exist_THEN_error(self):
         reader = GridDataFileReader("non_existant_filename")
 
-        assert_that(calling(reader.read), raises(IOError, ".*No such file.*"))
+        with pytest.raises(IOError, match=".*No such file.*"):
+            reader.read()
 
     def test_GIVEN_1d_interp_WHEN_file_does_exist_but_is_empty_THEN_error(self):
         beamline_configuration.REFL_CONFIG_PATH = os.path.abspath(
@@ -464,32 +463,33 @@ class Test1DInterpolationFileReader(unittest.TestCase):
         )
         reader = GridDataFileReader("blankfile.dat")
 
-        assert_that(calling(reader.read), raises(IOError, "No data found.*"))
+        with pytest.raises(IOError, match="No data found.*"):
+            reader.read()
 
     @patch("ReflectometryServer.engineering_corrections.GridDataFileReader._open_file")
     def test_GIVEN_1d_interp_with_a_good_file_WHEN_get_correction_details_THEN_description_returned(
         self, open_file_mock
     ):
         expected_variable_name = "name"
-        _file_contents = ["  {}  , correction".format(expected_variable_name), "1, 2", "2, 3"]
+        _file_contents = [f"  {expected_variable_name}  , correction", "1, 2", "2, 3"]
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
         correction.read()
         result = correction.variables
 
-        assert_that(result, is_([expected_variable_name]))
+        assert result == [expected_variable_name]
 
     @patch("ReflectometryServer.engineering_corrections.GridDataFileReader._open_file")
     def test_GIVEN_1d_interp_with_a_header_missing_variable_WHEN_read_file_THEN_error(
         self, open_file_mock
     ):
-        expected_variable_name = "name"
         _file_contents = ["correction".format(), "1, 2", "2, 3"]
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
-        assert_that(calling(correction.read), raises(IOError))
+        with pytest.raises(IOError):
+            correction.read()
 
     @patch("ReflectometryServer.engineering_corrections.GridDataFileReader._open_file")
     def test_GIVEN_1d_interp_with_different_item_count_in_a_row_WHEN_read_file_THEN_error(
@@ -499,14 +499,16 @@ class Test1DInterpolationFileReader(unittest.TestCase):
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
-        assert_that(calling(correction.read), raises(IOError))
+        with pytest.raises(IOError):
+            correction.read()
 
     @patch("ReflectometryServer.engineering_corrections.GridDataFileReader._open_file")
     def test_GIVEN_1d_interp_with_string_in_csv_WHEN_read_file_THEN_error(self, open_file_mock):
         _file_contents = ["name, correction", "1, orange", "2, 3"]
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
-        assert_that(calling(correction.read), raises(IOError, "Problem with data in.*"))
+        with pytest.raises(IOError, match="Problem with data in.*"):
+            correction.read()
 
     @patch("ReflectometryServer.engineering_corrections.GridDataFileReader._open_file")
     def test_GIVEN_1d_interp_with_header_and_data_WHEN_read_file_THEN_data_is_as_given(
@@ -517,14 +519,14 @@ class Test1DInterpolationFileReader(unittest.TestCase):
 
         _file_contents = ["name, correction"]
         for value, correction in zip(expected_values, expected_correction):
-            _file_contents.append("{}, {}".format(value, correction))
+            _file_contents.append(f"{value}, {correction}")
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
         correction.read()
 
-        assert_that(correction.corrections, contains(*expected_correction), "corrections")
-        assert_that(correction.points, contains(*expected_values), "values")
+        assert list(correction.corrections) == [*expected_correction], "corrections"
+        assert list(correction.points) == [*expected_values], "values"
 
     @patch("ReflectometryServer.engineering_corrections.GridDataFileReader._open_file")
     def test_GIVEN_1d_interp_with_header_and_data_with_2_d_WHEN_read_file_THEN_data_is_as_given(
@@ -535,15 +537,15 @@ class Test1DInterpolationFileReader(unittest.TestCase):
 
         _file_contents = ["name1, name2, correction"]
         for (value1, value2), correction in zip(expected_values, expected_correction):
-            _file_contents.append("{}, {}, {}".format(value1, value2, correction))
+            _file_contents.append(f"{value1}, {value2}, {correction}")
         open_file_mock.configure_mock(return_value=io.StringIO("\n".join(_file_contents)))
         correction = GridDataFileReader("")
 
         correction.read()
 
-        assert_that(correction.corrections, contains(*expected_correction), "corrections")
+        assert list(correction.corrections) == [*expected_correction], "corrections"
         for expected_value, value in zip(expected_values, correction.points):
-            assert_that(expected_value, contains(*value), "values")
+            assert list(expected_value) == [*value], "values"
 
 
 class TestEngineeringCorrectionsChangeListener(unittest.TestCase):
@@ -558,8 +560,8 @@ class TestEngineeringCorrectionsChangeListener(unittest.TestCase):
         driver = IocDriver(
             comp, ChangeAxis.POSITION, mock_axis, engineering_correction=engineering_correction
         )
-        comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed = (
-            lambda: True
+        comp.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed = lambda: (
+            True
         )  # simulate that the component has requested a change
         return driver, mock_axis, comp, engineering_correction
 
@@ -580,17 +582,13 @@ class TestEngineeringCorrectionsChangeListener(unittest.TestCase):
 
         driver.perform_move(1)
 
-        assert_that(
-            self.engineering_correction_update.correction,
-            is_(close_to(expected_correction, FLOAT_TOLERANCE)),
+        assert self.engineering_correction_update.correction == pytest.approx(
+            expected_correction, abs=FLOAT_TOLERANCE, rel=0
         )
-        assert_that(
-            self.engineering_correction_update.description,
-            all_of(
-                contains_string(engineering_correction.description),
-                contains_string(comp.name),
-                contains_string(mock_axis.name),
-            ),
+        assert (
+            (engineering_correction.description in self.engineering_correction_update.description)
+            and (comp.name in self.engineering_correction_update.description)
+            and (mock_axis.name in self.engineering_correction_update.description)
         )
 
     def test_GIVEN_engineering_correction_offset_of_1_WHEN_driver_is_at_2_THEN_event_is_triggered_with_description_and_value(
@@ -607,17 +605,13 @@ class TestEngineeringCorrectionsChangeListener(unittest.TestCase):
 
         mock_axis.trigger_rbv_change()
 
-        assert_that(
-            self.engineering_correction_update.correction,
-            is_(close_to(correction, FLOAT_TOLERANCE)),
+        assert self.engineering_correction_update.correction == pytest.approx(
+            correction, abs=FLOAT_TOLERANCE, rel=0
         )
-        assert_that(
-            self.engineering_correction_update.description,
-            all_of(
-                contains_string(engineering_correction.description),
-                contains_string(comp.name),
-                contains_string(mock_axis.name),
-            ),
+        assert (
+            (engineering_correction.description in self.engineering_correction_update.description)
+            and (comp.name in self.engineering_correction_update.description)
+            and (mock_axis.name in self.engineering_correction_update.description)
         )
 
 
@@ -630,15 +624,15 @@ class TestRealisticWithAutosaveInitAndEngineeringCorrections(unittest.TestCase):
         expected_theta = 2
         param_float_autosave.read_parameter.return_value = expected_theta
 
-        bl, axes = DataMother.beamline_sm_theta_detector(
+        bl, _axes = DataMother.beamline_sm_theta_detector(
             expected_sm_angle,
             expected_theta,
             autosave_theta_not_offset=True,
             sm_angle_engineering_correction=True,
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
@@ -654,15 +648,15 @@ class TestRealisticWithAutosaveInitAndEngineeringCorrections(unittest.TestCase):
         expected_det_offset = 0.0
         param_float_autosave.read_parameter.return_value = expected_det_offset
 
-        bl, axes = DataMother.beamline_sm_theta_detector(
+        bl, _axes = DataMother.beamline_sm_theta_detector(
             sm_angle,
             expected_theta,
             autosave_theta_not_offset=False,
             sm_angle_engineering_correction=True,
         )
 
-        assert_that(
-            bl.parameter("sm_angle").sp, is_(close_to(expected_sm_angle, 1e-6)), "sm angle SP"
+        assert bl.parameter("sm_angle").sp == pytest.approx(expected_sm_angle, abs=1e-6, rel=0), (
+            "sm angle SP"
         )
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
@@ -688,7 +682,7 @@ class TestRealisticWithAutosaveInitAndEngineeringCorrections(unittest.TestCase):
 
         result = comp.beam_path_set_point.axis[ChangeAxis.POSITION].get_displacement()
 
-        assert_that(result, is_(close_to(expected_setpoint, 1e-6)))
+        assert result == pytest.approx(expected_setpoint, abs=1e-6, rel=0)
 
     @patch("ReflectometryServer.parameters.param_float_autosave")
     def test_GIVEN_beam_line_where_autosave_and_engineering_correction_on_angle_WHEN_init_THEN_beamline_is_at_given_place(
@@ -714,7 +708,7 @@ class TestRealisticWithAutosaveInitAndEngineeringCorrections(unittest.TestCase):
 
         result = comp.beam_path_set_point.axis[ChangeAxis.ANGLE].get_displacement()
 
-        assert_that(result, is_(close_to(expected_setpoint, 1e-6)))
+        assert result == pytest.approx(expected_setpoint, abs=1e-6, rel=0)
 
 
 @observable(ActiveModeUpdate)
@@ -756,19 +750,19 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
     ):
         self.mock_beamline.trigger_listeners(ActiveModeUpdate(self.mode2))
 
-        assert_that(self.update, is_not(None), "the correction has asked for a recalculate")
+        assert self.update is not None, "the correction has asked for a recalculate"
 
     def test_GIVEN_mode_not_yet_selected_WHEN_get_correction_THEN_correction_is_default(self):
         result = self.mode_selection_correction.to_axis(0)
 
-        assert_that(result, is_(self.default_offset))
+        assert result == self.default_offset
 
     def test_GIVEN_mode_selected_WHEN_get_correction_THEN_correction_is_that_mode(self):
         self.mock_beamline.trigger_listeners(ActiveModeUpdate(self.mode2))
 
         result = self.mode_selection_correction.to_axis(0)
 
-        assert_that(result, is_(self.mode2_offset))
+        assert result == self.mode2_offset
 
     def test_GIVEN_mode_selected_which_has_not_got_a_correction_WHEN_get_correction_THEN_correction_is_default_mode(
         self,
@@ -777,11 +771,11 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         result = self.mode_selection_correction.to_axis(0)
 
-        assert_that(result, is_(self.default_offset))
-        assert_that(self.correction_update.correction, is_(self.default_offset))
-        assert_that(
-            self.correction_update.description,
-            is_("Mode Selected: {}".format(self.default_correction.description)),
+        assert result == self.default_offset
+        assert self.correction_update.correction == self.default_offset
+        assert (
+            self.correction_update.description
+            == f"Mode Selected: {self.default_correction.description}"
         )
 
     def test_GIVEN_mode_selected_which_has_not_got_a_correction_WHEN_get_init_from_axis_THEN_correction_is_default_mode(
@@ -791,11 +785,11 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         result = self.mode_selection_correction.init_from_axis(0)
 
-        assert_that(result, is_(-self.default_offset))
-        assert_that(self.correction_update.correction, is_(self.default_offset))
-        assert_that(
-            self.correction_update.description,
-            is_("Mode Selected: {}".format(self.default_correction.description)),
+        assert result == (-self.default_offset)
+        assert self.correction_update.correction == self.default_offset
+        assert (
+            self.correction_update.description
+            == f"Mode Selected: {self.default_correction.description}"
         )
 
     def test_GIVEN_mode_selected_which_has_not_got_a_correction_WHEN_from_axis_THEN_correction_is_default_mode(
@@ -805,11 +799,11 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         result = self.mode_selection_correction.from_axis(0, 0)
 
-        assert_that(result, is_(-self.default_offset))
-        assert_that(self.correction_update.correction, is_(self.default_offset))
-        assert_that(
-            self.correction_update.description,
-            is_("Mode Selected: {}".format(self.default_correction.description)),
+        assert result == (-self.default_offset)
+        assert self.correction_update.correction == self.default_offset
+        assert (
+            self.correction_update.description
+            == f"Mode Selected: {self.default_correction.description}"
         )
 
     def test_GIVEN_ioc_driver_which_has_not_moved_with_engineering_correction_WHEN_update_mode_THEN_readback_not_fired(
@@ -864,19 +858,15 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
         )
         mock_axis.sp = self.default_offset
         driver.set_observe_mode_change_on(self.mock_beamline)
-        assert_that(
-            driver.at_target_setpoint(),
-            is_(True),
-            "Should be at the target setpoint before mode is changed",
+        assert driver.at_target_setpoint() is True, (
+            "Should be at the target setpoint before mode is changed"
         )
 
         self.mock_beamline.trigger_listeners(ActiveModeUpdate(self.mode1))
         result = driver.at_target_setpoint()
 
-        assert_that(
-            result,
-            is_(False),
-            "Should NOT be at the target setpoint after mode is changed, because of new correction",
+        assert result is False, (
+            "Should NOT be at the target setpoint after mode is changed, because of new correction"
         )
 
     def test_GIVEN_ioc_driver_with_engineering_correction_containing_a_mode_update_correction_WHEN_update_mode_THEN_correct_readback_updated_fired(
@@ -924,7 +914,7 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
         self.mock_beamline.trigger_listeners(ActiveModeUpdate(self.mode1))
 
         args = mock_listener.call_args[0]
-        assert_that(args[0].correction, is_(mode1_mode1_offset))
+        assert args[0].correction == mode1_mode1_offset
 
     def test_GIVEN_beamline_with_engineering_correction_containing_a_mode_update_correction_WHEN_update_mode_THEN_correct_readback_updated_fired(
         self,
@@ -948,11 +938,11 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
 
         bl.active_mode = self.mode1.name
 
-        assert_that(self.correction_update.correction, is_(self.mode1_offset))
+        assert self.correction_update.correction == self.mode1_offset
 
         bl.active_mode = self.mode2.name
 
-        assert_that(self.correction_update.correction, is_(self.mode2_offset))
+        assert self.correction_update.correction == self.mode2_offset
 
     @patch("ReflectometryServer.beamline.mode_autosave")
     def test_GIVEN_beamline_with_engineering_correction_containing_a_mode_update_correction_WHEN_init_THEN_set_point_includes_correction(
@@ -969,11 +959,11 @@ class TestEngineeringCorrectionsDependOnMode(unittest.TestCase):
             engineering_correction=self.mode_selection_correction,
         )
 
-        bl = Beamline(
+        Beamline(
             components=[comp],
             beamline_parameters=[param],
             drivers=[driver],
             modes=[self.mode1, self.mode2],
         )
 
-        assert_that(param.sp, is_(-self.mode1_offset))  # readback is -11 so sp must be set to this
+        assert param.sp == (-self.mode1_offset)

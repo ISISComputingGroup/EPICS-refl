@@ -2,24 +2,24 @@
 Utils for testing
 """
 
+import functools
+from collections.abc import Iterable
 from math import fabs
-
-from hamcrest.core.base_matcher import BaseMatcher
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
 from ReflectometryServer import file_io
 
 DEFAULT_TEST_TOLERANCE = 1e-9
 
 
-class IsPositionAndAngle(BaseMatcher):
+class IsPositionAndAngle:
     """
     Matcher for the beam object
 
     Checks that the beam values are all the same
     """
 
-    def __init__(self, expected_beam, do_compare_angle, tolerance=None):
+    def __init__(self, expected_beam, do_compare_angle, tolerance=None) -> None:
         self.expected_position_and_angle = expected_beam
         self.compare_angle = do_compare_angle
         if tolerance is None:
@@ -27,7 +27,7 @@ class IsPositionAndAngle(BaseMatcher):
         else:
             self._tolerance = tolerance
 
-    def _matches(self, beam):
+    def __eq__(self, beam: object) -> bool:
         """
         Does the beam given match the expected beam
         :param beam: beam given
@@ -48,19 +48,10 @@ class IsPositionAndAngle(BaseMatcher):
             )
         )
 
-    def describe_to(self, description):
-        """
-        Describes the problem with the match.
-        :param description: description to add problem with
-        """
+    def __repr__(self) -> str:
         if self.compare_angle:
-            description.append_text(self.expected_position_and_angle)
-        else:
-            description.append_text(
-                "{} (compare position to within {})".format(
-                    self.expected_position_and_angle, self._tolerance
-                )
-            )
+            return str(self.expected_position_and_angle)
+        return f"{self.expected_position_and_angle} (compare position to within {self._tolerance})"
 
 
 def position_and_angle(expected_beam, tolerance=None):
@@ -89,7 +80,27 @@ def position(expected_position, tolerance=None):
     return IsPositionAndAngle(expected_position, False, tolerance)
 
 
-def setup_autosave(float_param_inits, bool_param_inits):
+def contains_in_any_order(actual: Iterable, expected: Iterable) -> bool:
+    """
+    Returns: True if actual has the same items as expected, in any order
+    """
+    remaining = list(expected)
+    for item in actual:
+        if item not in remaining:
+            return False
+        remaining.remove(item)
+    return not remaining
+
+
+def only_contains(actual: Iterable, allowed: Iterable) -> bool:
+    """
+    Returns: True if actual is not empty and every item in it is in allowed
+    """
+    actual = list(actual)
+    return len(actual) > 0 and all(item in allowed for item in actual)
+
+
+def setup_autosave(float_param_inits, bool_param_inits) -> None:
     """
     Setup the autosave to return specific values
     Args:
@@ -162,7 +173,12 @@ def no_autosave(func):
         "ReflectometryServer.pv_wrapper.velocity_bool_autosave.read_parameter",
         new=Mock(return_value=None),
     )
-    def _wrapper(*args, **kwargs):
+    def _patched(*args: object, **kwargs: object) -> object:
         return func(*args, **kwargs)
+
+    # plain wrapper so pytest sees a "self" argument (setup_method) and the real signature
+    @functools.wraps(func)
+    def _wrapper(self: object, *args: object, **kwargs: object) -> object:
+        return _patched(self, *args, **kwargs)
 
     return _wrapper

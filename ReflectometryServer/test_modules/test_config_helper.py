@@ -1,17 +1,17 @@
 import unittest
+from unittest.mock import patch
 
-from hamcrest import *
-from mock import patch
-from parameterized import parameterized
+import pytest
 
 from ReflectometryServer import *
 from ReflectometryServer.beamline import ActiveModeUpdate
 from ReflectometryServer.test_modules.data_mother import create_mock_axis
 from ReflectometryServer.test_modules.test_engineering_corrections import MockBeamline
+from ReflectometryServer.test_modules.utils import contains_in_any_order, only_contains
 
 
-class TestConfigHelper(unittest.TestCase):
-    def setUp(self):
+class TestConfigHelper:
+    def setup_method(self):
         ConfigHelper.reset()
 
     def test_GIVEN_no_beam_line_constants_added_WHEN_get_beamline_and_config_helper_THEN_constants_are_empty(
@@ -19,13 +19,13 @@ class TestConfigHelper(unittest.TestCase):
     ):
         result = get_configured_beamline()
 
-        assert_that(result.beamline_constants, is_([]))
-        assert_that(ConfigHelper.constants, is_([]))
+        assert result.beamline_constants == []
+        assert ConfigHelper.constants == []
 
     def test_GIVEN_no_components_added_WHEN_get_beamline_THEN_components_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.components, is_([]))
+        assert ConfigHelper.components == []
 
     def test_GIVEN_beam_line_constants_added_WHEN_get_beamline_THEN_beamline_has_constants(self):
         expected_constant1 = BeamlineConstant("1", 10, "constant 1")
@@ -38,9 +38,8 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
 
-        assert_that(
-            result.beamline_constants,
-            only_contains(expected_constant1, expected_constant2, expected_constant3),
+        assert only_contains(
+            result.beamline_constants, [expected_constant1, expected_constant2, expected_constant3]
         )
 
     def test_GIVEN_beam_line_components_added_WHEN_get_beamline_THEN_beam_line_has_components(self):
@@ -52,14 +51,14 @@ class TestConfigHelper(unittest.TestCase):
         add_component(expected2)
         add_component(expected3)
 
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.components, only_contains(expected1, expected2, expected3))
+        assert only_contains(ConfigHelper.components, [expected1, expected2, expected3])
 
     def test_GIVEN_no_parameters_added_WHEN_get_beamline_THEN_parameters_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.parameters, is_([]))
+        assert ConfigHelper.parameters == []
 
     def test_GIVEN_beam_line_parameter_added_WHEN_get_beamline_THEN_beam_line_has_parameter(self):
         comp1 = Component("1", PositionAndAngle(0, 0, 1))
@@ -75,13 +74,13 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
 
-        assert_that(ConfigHelper.parameters, only_contains(expected1, expected2))
-        assert_that(result.parameters.values(), only_contains(expected1, expected2))
+        assert only_contains(ConfigHelper.parameters, [expected1, expected2])
+        assert only_contains(result.parameters.values(), [expected1, expected2])
 
     def test_GIVEN_no_mode_added_WHEN_get_beamline_THEN_modes_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.modes, is_([]))
+        assert ConfigHelper.modes == []
 
     def test_GIVEN_beam_line_mode_added_WHEN_get_beamline_THEN_beam_line_has_mode(self):
         expected_name1 = "mode1"
@@ -93,10 +92,10 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
 
-        assert_that(ConfigHelper.modes, only_contains(expected_name1, expected_name2))
-        assert_that(ConfigHelper.mode_is_disabled[expected_name1], is_(False))
-        assert_that(ConfigHelper.mode_is_disabled[expected_name2], is_(True))
-        assert_that(result.mode_names, only_contains(expected_name1, expected_name2))
+        assert only_contains(ConfigHelper.modes, [expected_name1, expected_name2])
+        assert ConfigHelper.mode_is_disabled[expected_name1] is False
+        assert ConfigHelper.mode_is_disabled[expected_name2] is True
+        assert only_contains(result.mode_names, [expected_name1, expected_name2])
 
     def test_GIVEN_parameter_has_mode_WHEN_get_beamline_THEN_parameter_in_mode(self):
         expected_name1 = "param1"
@@ -109,7 +108,7 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
 
-        assert_that(result.get_param_names_in_mode(), only_contains(expected_name1))
+        assert only_contains(result.get_param_names_in_mode(), [expected_name1])
 
     def test_GIVEN_multiple_parameter_with_modes_WHEN_get_beamline_THEN_parameter_in_given_mode(
         self,
@@ -129,10 +128,10 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
         result.active_mode = mode1
-        assert_that(result.get_param_names_in_mode(), only_contains(param_name1))
+        assert only_contains(result.get_param_names_in_mode(), [param_name1])
 
         result.active_mode = mode2
-        assert_that(result.get_param_names_in_mode(), only_contains(param_name1, param_name2))
+        assert only_contains(result.get_param_names_in_mode(), [param_name1, param_name2])
 
     def test_GIVEN_multiple_parameter_with_modes_and_inits_WHEN_get_beamline_THEN_parameter_in_given_mode(
         self,
@@ -152,10 +151,10 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
         result.active_mode = mode1
-        assert_that(result.get_param_names_in_mode(), only_contains(param_name1))
+        assert only_contains(result.get_param_names_in_mode(), [param_name1])
 
         result.active_mode = mode2
-        assert_that(result.get_param_names_in_mode(), only_contains(param_name1, param_name2))
+        assert only_contains(result.get_param_names_in_mode(), [param_name1, param_name2])
 
     def test_GIVEN_parameter_has_initial_value_WHEN_add_THEN_initial_values_added_to_mode(self):
         expected_init = 0.1
@@ -169,12 +168,12 @@ class TestConfigHelper(unittest.TestCase):
 
         result = ConfigHelper.mode_initial_values[mode]
 
-        assert_that(result, has_entry(expected_name1, expected_init))
+        assert result[expected_name1] == expected_init
 
     def test_GIVEN_no_driver_added_WHEN_get_beamline_THEN_drivers_are_empty(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.drivers, is_([]))
+        assert ConfigHelper.drivers == []
 
     def test_GIVEN_add_driver_WHEN_get_beamline_THEN_driver_added(self):
         comp1 = Component("1", PositionAndAngle(0, 0, 1))
@@ -183,7 +182,7 @@ class TestConfigHelper(unittest.TestCase):
 
         result = get_configured_beamline()
 
-        assert_that(result.drivers, only_contains(driver))
+        assert only_contains(result.drivers, [driver])
 
     def test_GIVEN_add_slits_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
@@ -193,22 +192,13 @@ class TestConfigHelper(unittest.TestCase):
 
             result = ConfigHelper.parameters
 
-            assert_that(
-                [parameter.name for parameter in result], contains_inanyorder("S1VG", "S1HG")
-            )
+            assert contains_in_any_order([parameter.name for parameter in result], ["S1VG", "S1HG"])
 
-            assert_that(
-                [call[0][0] for call in jaws_wrapper_mock.call_args_list],
-                only_contains("MOT:JAWS1"),
+            assert only_contains(
+                [call[0][0] for call in jaws_wrapper_mock.call_args_list], ["MOT:JAWS1"]
             )
-            assert_that(
-                [call[0][1] for call in jaws_wrapper_mock.call_args_list],
-                contains_exactly(True, False),
-            )
-            assert_that(
-                [call[0][2] for call in jaws_wrapper_mock.call_args_list],
-                contains_exactly(True, True),
-            )
+            assert [call[0][1] for call in jaws_wrapper_mock.call_args_list] == [True, False]
+            assert [call[0][2] for call in jaws_wrapper_mock.call_args_list] == [True, True]
 
     def test_GIVEN_add_slits_and_gaps_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_and_centres_exist(
         self,
@@ -218,23 +208,25 @@ class TestConfigHelper(unittest.TestCase):
 
             result = ConfigHelper.parameters
 
-            assert_that(
-                [parameter.name for parameter in result],
-                contains_inanyorder("S1VG", "S1VC", "S1HG", "S1HC"),
+            assert contains_in_any_order(
+                [parameter.name for parameter in result], ["S1VG", "S1VC", "S1HG", "S1HC"]
             )
 
-            assert_that(
-                [call[0][0] for call in jaws_wrapper_mock.call_args_list],
-                only_contains("MOT:JAWS1"),
+            assert only_contains(
+                [call[0][0] for call in jaws_wrapper_mock.call_args_list], ["MOT:JAWS1"]
             )
-            assert_that(
-                [call[0][1] for call in jaws_wrapper_mock.call_args_list],
-                contains(True, True, False, False),
-            )
-            assert_that(
-                [call[0][2] for call in jaws_wrapper_mock.call_args_list],
-                contains(True, False, True, False),
-            )
+            assert [call[0][1] for call in jaws_wrapper_mock.call_args_list] == [
+                True,
+                True,
+                False,
+                False,
+            ]
+            assert [call[0][2] for call in jaws_wrapper_mock.call_args_list] == [
+                True,
+                False,
+                True,
+                False,
+            ]
 
     def test_GIVEN_add_slits_and_gaps_into_modes_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
@@ -246,8 +238,8 @@ class TestConfigHelper(unittest.TestCase):
 
         result = ConfigHelper.mode_params
 
-        assert_that(result[mode], contains_inanyorder("S1VG", "S1VC", "S1HG", "S1HC"))
-        assert_that(result[mode1], contains_inanyorder("S1VG", "S1VC", "S1HG", "S1HC"))
+        assert contains_in_any_order(result[mode], ["S1VG", "S1VC", "S1HG", "S1HC"])
+        assert contains_in_any_order(result[mode1], ["S1VG", "S1VC", "S1HG", "S1HC"])
 
     def test_GIVEN_add_slits_and_gaps_excluding_VC_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist_except_VC(
         self,
@@ -257,8 +249,8 @@ class TestConfigHelper(unittest.TestCase):
 
         result = ConfigHelper.parameters
 
-        assert_that(
-            [parameter.name for parameter in result], contains_inanyorder("S1VG", "S1HG", "S1HC")
+        assert contains_in_any_order(
+            [parameter.name for parameter in result], ["S1VG", "S1HG", "S1HC"]
         )
 
     def test_GIVEN_add_slits_and_gaps_excluding_VC_using_helper_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist_except_VC(
@@ -269,139 +261,117 @@ class TestConfigHelper(unittest.TestCase):
 
         result = ConfigHelper.parameters
 
-        assert_that(
-            [parameter.name for parameter in result], contains_inanyorder("S1VG", "S1HG", "S1HC")
+        assert contains_in_any_order(
+            [parameter.name for parameter in result], ["S1VG", "S1HG", "S1HC"]
         )
 
     def test_GIVEN_add_slits_with_beam_blocker_N_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="N")
 
                 result = ConfigHelper.parameters
 
-                assert_that(
+                assert contains_in_any_order(
                     [parameter.name for parameter in result],
-                    contains_inanyorder("S1VG", "S1HG", "S1BLOCK", "S1N", "S1S"),
+                    ["S1VG", "S1HG", "S1BLOCK", "S1N", "S1S"],
                 )
 
-                assert_that(
-                    [call[0][0] for call in blade_drivers.call_args_list],
-                    only_contains("MOT:JAWS1"),
+                assert only_contains(
+                    [call[0][0] for call in blade_drivers.call_args_list], ["MOT:JAWS1"]
                 )
-                assert_that(
-                    [call[0][1] for call in blade_drivers.call_args_list],
-                    contains_exactly("N", "S"),
-                )
+                assert [call[0][1] for call in blade_drivers.call_args_list] == ["N", "S"]
 
     def test_GIVEN_add_slits_with_beam_blocker_S_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="S")
 
                 result = ConfigHelper.parameters
 
                 parameters = {parameter.name: parameter for parameter in result}
-                assert_that(
-                    parameters.keys(), contains_inanyorder("S1VG", "S1HG", "S1BLOCK", "S1N", "S1S")
+                assert contains_in_any_order(
+                    parameters.keys(), ["S1VG", "S1HG", "S1BLOCK", "S1N", "S1S"]
                 )
-                assert_that(parameters["S1BLOCK"].options, contains_inanyorder("No", "South"))
+                assert contains_in_any_order(parameters["S1BLOCK"].options, ["No", "South"])
 
-                assert_that(
-                    [call[0][0] for call in blade_drivers.call_args_list],
-                    only_contains("MOT:JAWS1"),
+                assert only_contains(
+                    [call[0][0] for call in blade_drivers.call_args_list], ["MOT:JAWS1"]
                 )
-                assert_that(
-                    [call[0][1] for call in blade_drivers.call_args_list],
-                    contains_exactly("N", "S"),
-                )
+                assert [call[0][1] for call in blade_drivers.call_args_list] == ["N", "S"]
 
     def test_GIVEN_add_slits_with_beam_blocker_E_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="E")
 
                 result = ConfigHelper.parameters
 
                 parameters = {parameter.name: parameter for parameter in result}
-                assert_that(
-                    parameters.keys(), contains_inanyorder("S1VG", "S1HG", "S1BLOCK", "S1E", "S1W")
+                assert contains_in_any_order(
+                    parameters.keys(), ["S1VG", "S1HG", "S1BLOCK", "S1E", "S1W"]
                 )
-                assert_that(parameters["S1BLOCK"].options, contains_inanyorder("No", "East"))
+                assert contains_in_any_order(parameters["S1BLOCK"].options, ["No", "East"])
 
-                assert_that(
-                    [call[0][0] for call in blade_drivers.call_args_list],
-                    only_contains("MOT:JAWS1"),
+                assert only_contains(
+                    [call[0][0] for call in blade_drivers.call_args_list], ["MOT:JAWS1"]
                 )
-                assert_that(
-                    [call[0][1] for call in blade_drivers.call_args_list],
-                    contains_exactly("E", "W"),
-                )
+                assert [call[0][1] for call in blade_drivers.call_args_list] == ["E", "W"]
 
     def test_GIVEN_add_slits_with_beam_blocker_EN_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="EN")
 
                 result = ConfigHelper.parameters
 
                 parameters = {parameter.name: parameter for parameter in result}
-                assert_that(
-                    parameters.keys(),
-                    contains_inanyorder("S1VG", "S1HG", "S1BLOCK", "S1E", "S1W", "S1S", "S1N"),
+                assert contains_in_any_order(
+                    parameters.keys(), ["S1VG", "S1HG", "S1BLOCK", "S1E", "S1W", "S1S", "S1N"]
                 )
-                assert_that(
-                    parameters["S1BLOCK"].options, contains_inanyorder("No", "East", "North")
-                )
+                assert contains_in_any_order(parameters["S1BLOCK"].options, ["No", "East", "North"])
 
-                assert_that(
-                    [call[0][0] for call in blade_drivers.call_args_list],
-                    only_contains("MOT:JAWS1"),
+                assert only_contains(
+                    [call[0][0] for call in blade_drivers.call_args_list], ["MOT:JAWS1"]
                 )
-                assert_that(
-                    [call[0][1] for call in blade_drivers.call_args_list],
-                    contains_inanyorder("N", "S", "E", "W"),
+                assert contains_in_any_order(
+                    [call[0][1] for call in blade_drivers.call_args_list], ["N", "S", "E", "W"]
                 )
 
     def test_GIVEN_add_slits_with_beam_blocker_EN_and_exclude_W_WHEN_get_parameters_in_config_THEN_parameters_for_all_slit_gaps_exist(
         self,
     ):
         with patch("ReflectometryServer.config_helper.create_blade_pv_driver") as blade_drivers:
-            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver") as jaws_driver:
+            with patch("ReflectometryServer.config_helper.create_jaws_pv_driver"):
                 add_slit_parameters(1, beam_blocker="EN", exclude=["W"])
 
                 result = ConfigHelper.parameters
 
                 parameters = {parameter.name: parameter for parameter in result}
-                assert_that(
-                    parameters.keys(),
-                    contains_inanyorder("S1VG", "S1HG", "S1BLOCK", "S1E", "S1S", "S1N"),
+                assert contains_in_any_order(
+                    parameters.keys(), ["S1VG", "S1HG", "S1BLOCK", "S1E", "S1S", "S1N"]
                 )
-                assert_that(
-                    parameters["S1BLOCK"].options, contains_inanyorder("No", "East", "North")
-                )
+                assert contains_in_any_order(parameters["S1BLOCK"].options, ["No", "East", "North"])
 
-                assert_that(
-                    [call[0][0] for call in blade_drivers.call_args_list],
-                    only_contains("MOT:JAWS1"),
+                assert only_contains(
+                    [call[0][0] for call in blade_drivers.call_args_list], ["MOT:JAWS1"]
                 )
-                assert_that(
-                    [call[0][1] for call in blade_drivers.call_args_list],
-                    contains_inanyorder("N", "S", "E"),
+                assert contains_in_any_order(
+                    [call[0][1] for call in blade_drivers.call_args_list], ["N", "S", "E"]
                 )
 
     def test_GIVEN_no_beam_start_added_WHEN_get_beamline_THEN_beamstart_is_none(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.beam_start, is_(None))
+        assert ConfigHelper.beam_start is None
 
     def test_GIVEN_add_beam_start_WHEN_get_beamline_THEN_beam_start_is_correct(self):
         add_mode("NR")
@@ -409,14 +379,14 @@ class TestConfigHelper(unittest.TestCase):
         comp = add_component(Component("name", PositionAndAngle(0, 0, 90)))
         add_beam_start(expected_beam_start)
 
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(comp.beam_path_set_point.get_outgoing_beam(), is_(expected_beam_start))
+        assert comp.beam_path_set_point.get_outgoing_beam() == expected_beam_start
 
     def test_GIVEN_no_footprint_added_WHEN_get_beamline_THEN_footprint_is_none(self):
-        result = get_configured_beamline()
+        get_configured_beamline()
 
-        assert_that(ConfigHelper.footprint_setup, is_(None))
+        assert ConfigHelper.footprint_setup is None
 
     def test_GIVEN_add_footprint_setup_WHEN_get_beamline_THEN_beam_start_is_correct(self):
         add_mode("NR")
@@ -430,7 +400,7 @@ class TestConfigHelper(unittest.TestCase):
         footprint.sample_length = expected_sample_length
 
         result = get_configured_beamline()
-        assert_that(result.footprint_manager.get_sample_length(), is_(expected_sample_length))
+        assert result.footprint_manager.get_sample_length() == expected_sample_length
 
     def test_GIVEN_beam_line_parameter_driver_and_component_added_at_marker_WHEN_get_parameters_THEN_inserted_at_right_place(
         self,
@@ -463,9 +433,9 @@ class TestConfigHelper(unittest.TestCase):
         add_parameter(expected2, marker=param_marker)
         add_driver(driver2, marker=driver_marker)
 
-        assert_that(ConfigHelper.parameters, contains(expected1, expected2, expected3))
-        assert_that(ConfigHelper.drivers, contains(driver1, driver2, driver3))
-        assert_that(ConfigHelper.components, contains(comp1, comp2, comp3))
+        assert list(ConfigHelper.parameters) == [expected1, expected2, expected3]
+        assert list(ConfigHelper.drivers) == [driver1, driver2, driver3]
+        assert list(ConfigHelper.components) == [comp1, comp2, comp3]
 
     def test_GIVEN_optional_is_not_set_WHEN_checking_optional_is_set_THEN_return_false(self):
         macros = {}
@@ -474,9 +444,11 @@ class TestConfigHelper(unittest.TestCase):
 
         actual = optional_is_set(optional_id, macros)
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
-    @parameterized.expand([("True", True), ("false", False), ("Nonesense", False)])
+    @pytest.mark.parametrize(
+        "string, expected", [("True", True), ("false", False), ("Nonesense", False)]
+    )
     def test_GIVEN_optional_is_set_to_string_WHEN_checking_optional_is_set_THEN_return_expected_bool(
         self, string, expected
     ):
@@ -485,7 +457,7 @@ class TestConfigHelper(unittest.TestCase):
 
         actual = optional_is_set(optional_id, macros)
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_WHEN_creating_mode_correction_with_helper_method_THEN_mode_select_correction_returned(
         self,
@@ -495,7 +467,7 @@ class TestConfigHelper(unittest.TestCase):
 
         result = as_mode_correction(correction, [mode_name])
 
-        assert_that(result, instance_of(ModeSelectCorrection))
+        assert isinstance(result, ModeSelectCorrection)
 
     def test_GIVEN_value_and_mode_WHEN_creating_mode_correction_with_helper_method_THEN_default_correction_is_0(
         self,
@@ -506,7 +478,7 @@ class TestConfigHelper(unittest.TestCase):
 
         result = mode_correction.init_from_axis(0)
 
-        assert_that(result, is_(0))
+        assert result == 0
 
     def test_GIVEN_value_and_mode_WHEN_creating_mode_correction_with_helper_method_THEN_correction_in_mode_behaves_correctly(
         self,
@@ -520,7 +492,7 @@ class TestConfigHelper(unittest.TestCase):
         mock_beamline.trigger_listeners(ActiveModeUpdate(BeamlineMode(mode_name, [])))
         result = mode_correction.init_from_axis(0)
 
-        assert_that(result, is_(correction * (-1)))  # correction is subtracted
+        assert result == (correction * (-1))
 
 
 if __name__ == "__main__":

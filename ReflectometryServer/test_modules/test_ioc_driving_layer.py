@@ -1,9 +1,8 @@
 import unittest
 from math import fabs
+from unittest.mock import MagicMock, Mock, patch
 
-from hamcrest import *
-from mock import MagicMock, Mock, patch
-from parameterized import parameterized
+import pytest
 from server_common.channel_access import UnableToConnectToPVException
 
 from ReflectometryServer import *
@@ -37,7 +36,7 @@ class TestHeightDriver(unittest.TestCase):
         self.height_axis.backlash_distance = None
         duration = self.jaws_driver.get_max_move_duration()
 
-        assert_that(duration, is_(expected))
+        assert duration == expected
 
     def test_GIVEN_backlash_velocity_is_none_WHEN_backlash_distance_checked_THEN_returned_value_is_zero(
         self,
@@ -46,7 +45,7 @@ class TestHeightDriver(unittest.TestCase):
         self.height_axis.backlash_distance = None
         duration = self.jaws_driver.get_max_move_duration()
 
-        assert_that(duration, is_(expected))
+        assert duration == expected
 
     def test_GIVEN_component_with_height_setpoint_above_current_position_WHEN_calculating_move_duration_THEN_returned_duration_is_correct(
         self,
@@ -59,7 +58,7 @@ class TestHeightDriver(unittest.TestCase):
 
         result = self.jaws_driver.get_max_move_duration()
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
     def test_GIVEN_component_with_height_setpoint_below_current_position_WHEN_calculating_move_duration_THEN_returned_duration_is_correct(
         self,
@@ -72,7 +71,7 @@ class TestHeightDriver(unittest.TestCase):
 
         result = self.jaws_driver.get_max_move_duration()
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
     def test_GIVEN_move_duration_and_target_position_set_WHEN_moving_axis_THEN_computed_axis_velocity_is_correct_and_setpoint_set(
         self,
@@ -86,8 +85,8 @@ class TestHeightDriver(unittest.TestCase):
 
         self.jaws_driver.perform_move(target_duration, True)
 
-        assert_that(self.height_axis.velocity, is_(expected_velocity))
-        assert_that(self.height_axis.sp, is_(target_position))
+        assert self.height_axis.velocity == expected_velocity
+        assert self.height_axis.sp == target_position
 
     def test_GIVEN_displacement_changed_WHEN_listeners_on_axis_triggered_THEN_listeners_on_driving_layer_triggered(
         self,
@@ -99,9 +98,8 @@ class TestHeightDriver(unittest.TestCase):
         self.height_axis.sp = expected_value
 
         listener.assert_called_once()
-        assert_that(
-            self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement(),
-            is_(expected_value),
+        assert (
+            self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement() == expected_value
         )
 
 
@@ -130,7 +128,7 @@ class TestNonSynchronisedHeightDriver(unittest.TestCase):
 
         result = self.jaws_driver.get_max_move_duration()
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
     def test_GIVEN_move_duration_and_target_position_set_on_non_synchronised_axis_WHEN_moving_axis_THEN_computed_axis_velocity_is_correct_and_setpoint_set(
         self,
@@ -144,9 +142,9 @@ class TestNonSynchronisedHeightDriver(unittest.TestCase):
 
         self.jaws_driver.perform_move(target_duration)
 
-        assert_that(self.height_axis.velocity, is_(expected_velocity))
-        assert_that(self.height_axis.sp, is_(target_position))
-        assert_that(self.height_axis.moving_without_changing_velocity, is_(True))
+        assert self.height_axis.velocity == expected_velocity
+        assert self.height_axis.sp == target_position
+        assert self.height_axis.moving_without_changing_velocity is True
 
 
 class TestHeightAndTiltDriver(unittest.TestCase):
@@ -186,7 +184,7 @@ class TestHeightAndTiltDriver(unittest.TestCase):
             self.tilting_jaws_driver_ang.get_max_move_duration(),
         )
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
     def test_GIVEN_move_duration_and_target_position_set_WHEN_moving_multiple_axes_THEN_computed_axis_velocity_is_correct_and_setpoint_set_for_all_axes(
         self,
@@ -207,12 +205,16 @@ class TestHeightAndTiltDriver(unittest.TestCase):
         self.tilting_jaws_driver_disp.perform_move(target_duration, True)
         self.tilting_jaws_driver_ang.perform_move(target_duration, True)
 
-        assert_that(
-            self.height_axis.velocity, is_(close_to(expected_velocity_height, FLOAT_TOLERANCE))
+        assert self.height_axis.velocity == pytest.approx(
+            expected_velocity_height, abs=FLOAT_TOLERANCE, rel=0
         )
-        assert_that(self.height_axis.sp, is_(close_to(target_position_height, FLOAT_TOLERANCE)))
-        assert_that(self.tilt_axis.velocity, is_(close_to(expected_velocity_tilt, FLOAT_TOLERANCE)))
-        assert_that(self.tilt_axis.sp, is_(close_to(target_position_tilt, FLOAT_TOLERANCE)))
+        assert self.height_axis.sp == pytest.approx(
+            target_position_height, abs=FLOAT_TOLERANCE, rel=0
+        )
+        assert self.tilt_axis.velocity == pytest.approx(
+            expected_velocity_tilt, abs=FLOAT_TOLERANCE, rel=0
+        )
+        assert self.tilt_axis.sp == pytest.approx(target_position_tilt, abs=FLOAT_TOLERANCE, rel=0)
 
 
 class TestNonSynchronisedHeightAndTiltDriver(unittest.TestCase):
@@ -252,8 +254,8 @@ class TestNonSynchronisedHeightAndTiltDriver(unittest.TestCase):
         angle_duration = self.tilting_jaws_driver_ang.get_max_move_duration()
         result = max(self.tilting_jaws_driver_disp.get_max_move_duration(), angle_duration)
 
-        assert_that(result, is_(close_to(expected, FLOAT_TOLERANCE)))
-        assert_that(angle_duration, is_(0.0))
+        assert result == pytest.approx(expected, abs=FLOAT_TOLERANCE, rel=0)
+        assert angle_duration == 0.0
 
     def test_GIVEN_move_duration_and_target_position_set_and_one_is_not_synchronised_WHEN_moving_multiple_axes_THEN_computed_axis_velocity_is_correct_and_setpoint_set_for_all_axes(
         self,
@@ -274,12 +276,16 @@ class TestNonSynchronisedHeightAndTiltDriver(unittest.TestCase):
         self.tilting_jaws_driver_disp.perform_move(target_duration)
         self.tilting_jaws_driver_ang.perform_move(target_duration)
 
-        assert_that(
-            self.height_axis.velocity, is_(close_to(expected_velocity_height, FLOAT_TOLERANCE))
+        assert self.height_axis.velocity == pytest.approx(
+            expected_velocity_height, abs=FLOAT_TOLERANCE, rel=0
         )
-        assert_that(self.height_axis.sp, is_(close_to(target_position_height, FLOAT_TOLERANCE)))
-        assert_that(self.tilt_axis.velocity, is_(close_to(expected_velocity_tilt, FLOAT_TOLERANCE)))
-        assert_that(self.tilt_axis.sp, is_(close_to(target_position_tilt, FLOAT_TOLERANCE)))
+        assert self.height_axis.sp == pytest.approx(
+            target_position_height, abs=FLOAT_TOLERANCE, rel=0
+        )
+        assert self.tilt_axis.velocity == pytest.approx(
+            expected_velocity_tilt, abs=FLOAT_TOLERANCE, rel=0
+        )
+        assert self.tilt_axis.sp == pytest.approx(target_position_tilt, abs=FLOAT_TOLERANCE, rel=0)
 
 
 class TestHeightAndIocDriver(unittest.TestCase):
@@ -317,7 +323,7 @@ class TestHeightAndIocDriver(unittest.TestCase):
             self.supermirror_driver_ang.get_max_move_duration(),
         )
 
-        assert_that(result, is_(expected))
+        assert result == expected
 
     def test_GIVEN_move_duration_and_target_position_set_WHEN_moving_multiple_axes_THEN_computed_axis_velocity_is_correct_and_setpoint_set_for_all_axes(
         self,
@@ -337,10 +343,10 @@ class TestHeightAndIocDriver(unittest.TestCase):
         self.supermirror_driver_disp.perform_move(target_duration, True)
         self.supermirror_driver_ang.perform_move(target_duration, True)
 
-        assert_that(fabs(self.height_axis.velocity - expected_velocity_height) <= FLOAT_TOLERANCE)
-        assert_that(fabs(self.height_axis.sp - target_position_height) <= FLOAT_TOLERANCE)
-        assert_that(fabs(self.angle_axis.velocity - expected_velocity_angle) <= FLOAT_TOLERANCE)
-        assert_that(fabs(self.angle_axis.sp - target_position_angle) <= FLOAT_TOLERANCE)
+        assert fabs(self.height_axis.velocity - expected_velocity_height) <= FLOAT_TOLERANCE
+        assert fabs(self.height_axis.sp - target_position_height) <= FLOAT_TOLERANCE
+        assert fabs(self.angle_axis.velocity - expected_velocity_angle) <= FLOAT_TOLERANCE
+        assert fabs(self.angle_axis.sp - target_position_angle) <= FLOAT_TOLERANCE
 
     def test_GIVEN_angle_changed_WHEN_listeners_on_axis_triggered_THEN_listeners_on_driving_layer_triggered(
         self,
@@ -352,9 +358,9 @@ class TestHeightAndIocDriver(unittest.TestCase):
         self.angle_axis.sp = expected_value
 
         listener.assert_called_once()
-        assert_that(
-            self.supermirror.beam_path_rbv.axis[ChangeAxis.ANGLE].get_displacement(),
-            is_(expected_value),
+        assert (
+            self.supermirror.beam_path_rbv.axis[ChangeAxis.ANGLE].get_displacement()
+            == expected_value
         )
 
 
@@ -388,7 +394,7 @@ class TestHeightDriverInAndOutOfBeam(unittest.TestCase):
 
         result = self.jaws_driver.get_max_move_duration()
 
-        assert_that(result, is_(0.0))
+        assert result == 0.0
 
     def test_GIVEN_component_which_is_moving_into_beam_from_out_of_beam_WHEN_calculating_move_duration_THEN_returned_duration_is_0(
         self,
@@ -399,7 +405,7 @@ class TestHeightDriverInAndOutOfBeam(unittest.TestCase):
 
         result = self.jaws_driver.get_max_move_duration()
 
-        assert_that(result, is_(0.0))
+        assert result == 0.0
 
     def test_GIVEN_component_which_is_out_of_beam_WHEN_moving_axis_THEN_velocity_is_not_set_and_setpoint_is_set(
         self,
@@ -410,8 +416,8 @@ class TestHeightDriverInAndOutOfBeam(unittest.TestCase):
 
         self.jaws_driver.perform_move(target_duration, True)
 
-        assert_that(self.height_axis.velocity, is_(None))  # i.e. not set because parking
-        assert_that(self.height_axis.sp, is_(expected_position))
+        assert self.height_axis.velocity is None
+        assert self.height_axis.sp == expected_position
 
     def test_GIVEN_displacement_changed_to_out_of_beam_position_WHEN_listeners_on_axis_triggered_THEN_listeners_on_driving_layer_triggered_and_have_in_beam_is_false(
         self,
@@ -423,7 +429,7 @@ class TestHeightDriverInAndOutOfBeam(unittest.TestCase):
         self.height_axis.sp = self.out_of_beam_position.get_final_position()
 
         listener.assert_called()
-        assert_that(self.jaws.beam_path_rbv.is_in_beam, is_(expected_value))
+        assert self.jaws.beam_path_rbv.is_in_beam == expected_value
 
     def test_GIVEN_displacement_changed_to_an_in_beam_position_WHEN_listeners_on_axis_triggered_THEN_listeners_on_driving_layer_triggered_and_have_in_beam_is_true(
         self,
@@ -438,7 +444,7 @@ class TestHeightDriverInAndOutOfBeam(unittest.TestCase):
         )
 
         listener.assert_called()
-        assert_that(self.jaws.beam_path_rbv.is_in_beam, is_(expected_value))
+        assert self.jaws.beam_path_rbv.is_in_beam == expected_value
 
     def test_GIVEN_displacement_changed_to_out_of_beam_position_within_tolerance_WHEN_listeners_on_axis_triggered_THEN_listeners_on_driving_layer_triggered_and_have_in_beam_is_false(
         self,
@@ -453,7 +459,7 @@ class TestHeightDriverInAndOutOfBeam(unittest.TestCase):
         )
 
         listener.assert_called()
-        assert_that(self.jaws.beam_path_rbv.is_in_beam, is_(expected_value))
+        assert self.jaws.beam_path_rbv.is_in_beam == expected_value
 
 
 class TestDriverChanged(unittest.TestCase):
@@ -472,7 +478,7 @@ class TestDriverChanged(unittest.TestCase):
 
         actual = self.jaws_driver.at_target_setpoint()
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_axis_and_component_position_match_THEN_driver_reports_at_setpoint(self):
         expected = True
@@ -480,7 +486,7 @@ class TestDriverChanged(unittest.TestCase):
 
         actual = self.jaws_driver.at_target_setpoint()
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_sp_value_set_and_not_moved_to_THEN_driver_reports_not_at_setpoint(self):
         expected = False
@@ -489,7 +495,7 @@ class TestDriverChanged(unittest.TestCase):
 
         actual = self.jaws_driver.at_target_setpoint()
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
     def test_GIVEN_sp_value_set_and_moved_to_THEN_driver_reports_at_setpoint_and_changed_is_false(
         self,
@@ -502,8 +508,8 @@ class TestDriverChanged(unittest.TestCase):
         actual = self.jaws_driver.at_target_setpoint()
         changed = self.jaws.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed
 
-        assert_that(actual, is_(expected))
-        assert_that(changed, is_(False))
+        assert actual == expected
+        assert changed is False
 
     def test_GIVEN_sp_value_set_and_moved_to_but_no_distance_travelled_THEN_driver_reports_at_setpoint_and_changed_is_false(
         self,
@@ -516,8 +522,8 @@ class TestDriverChanged(unittest.TestCase):
         actual = self.jaws_driver.at_target_setpoint()
         changed = self.jaws.beam_path_set_point.axis[ChangeAxis.POSITION].is_changed
 
-        assert_that(actual, is_(expected))
-        assert_that(changed, is_(False))
+        assert actual == expected
+        assert changed is False
 
     def test_GIVEN_component_sp_is_within_motor_resolution_WHEN_comparing_to_motor_setpoint_THEN_driver_reports_at_setpoint(
         self,
@@ -531,7 +537,7 @@ class TestDriverChanged(unittest.TestCase):
 
         actual = self.jaws_driver.at_target_setpoint()
 
-        assert_that(actual, is_(expected))
+        assert actual == expected
 
 
 class BeamlineMoveDurationTest(unittest.TestCase):
@@ -549,7 +555,7 @@ class BeamlineMoveDurationTest(unittest.TestCase):
         supermirror_driver_ang = IocDriver(supermirror, ChangeAxis.ANGLE, sm_angle_axis)
 
         slit_2 = Component("slit_2", setup=PositionAndAngle(y=0.0, z=20.0, angle=90.0))
-        slit_2_height_axis = create_mock_axis("SLIT2:HEIGHT", 0.0, 10.0)
+        create_mock_axis("SLIT2:HEIGHT", 0.0, 10.0)
         self.slit_2_driver = MagicMock(IocDriver)
         self.slit_2_driver.check_limits_against_sps = MagicMock(return_value=(True, 0, 0, 0))
         self.slit_2_driver.get_max_move_duration = MagicMock(return_value=0)
@@ -622,7 +628,7 @@ class BeamlineMoveDurationTest(unittest.TestCase):
         )
 
         self.beamline.move = 1
-        assert_that(STATUS_MANAGER.status, is_(STATUS.ERROR))
+        assert STATUS_MANAGER.status == STATUS.ERROR
 
     def test_GIVEN_driver_not_within_soft_limits_WHEN_beamline_moves_THEN_status_set(self):
         sm_angle_to_set = 22.5
@@ -632,11 +638,12 @@ class BeamlineMoveDurationTest(unittest.TestCase):
         self.slit_3_driver.check_limits_against_sps = MagicMock(return_value=(False, 0, 0, 0))
 
         self.beamline.move = 1
-        assert_that(STATUS_MANAGER.status, is_(STATUS.ERROR))
+        assert STATUS_MANAGER.status == STATUS.ERROR
 
 
-class BeamlineBacklashMoveDurationTest(unittest.TestCase):
-    @parameterized.expand(
+class TestBeamlineBacklashMoveDuration:
+    @pytest.mark.parametrize(
+        "pos, ang, expected_max_duration",
         [
             (  # Error when max_vel is 0
                 {
@@ -904,7 +911,7 @@ class BeamlineBacklashMoveDurationTest(unittest.TestCase):
                 },
                 1.03,  # (0.5+0.1)/20 + 0.1/0.1
             ),
-        ]
+        ],
     )
     def test_GIVEN_two_axes_with_backlash_WHEN_triggering_move_THEN_components_move_at_speed_of_slowest_axis(
         self, pos, ang, expected_max_duration
@@ -972,9 +979,7 @@ class TestIocDriverWithAxesDependentOnParam(unittest.TestCase):
         self.height_axis.sp = expected
         self.alt_axis.sp = 99
 
-        assert_that(
-            self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement(), is_(expected)
-        )
+        assert self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement() == expected
 
     def test_GIVEN_component_and_param_set_to_alt_WHEN_alt_axis_moves_THEN_displacement_is_alt_axis_value(
         self,
@@ -985,9 +990,7 @@ class TestIocDriverWithAxesDependentOnParam(unittest.TestCase):
         self.height_axis.sp = 99
         self.alt_axis.sp = expected
 
-        assert_that(
-            self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement(), is_(expected)
-        )
+        assert self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement() == expected
 
     def test_GIVEN_component_and_axis_position_set_WHEN_change_param_THEN_displacement_changes(
         self,
@@ -998,9 +1001,7 @@ class TestIocDriverWithAxesDependentOnParam(unittest.TestCase):
 
         self.param.sp = self.opt2
 
-        assert_that(
-            self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement(), is_(expected)
-        )
+        assert self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement() == expected
 
     def test_GIVEN_component_and_axis_position_set_WHEN_change_param_to_non_change_THEN_displacement_changes_to_default_axis(
         self,
@@ -1012,9 +1013,7 @@ class TestIocDriverWithAxesDependentOnParam(unittest.TestCase):
 
         self.param.sp = self.opt3
 
-        assert_that(
-            self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement(), is_(expected)
-        )
+        assert self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].get_displacement() == expected
 
     def test_GIVEN_component_and_param_set_to_alt_WHEN_alt_axis_changes_THEN_change_is_alt_axis_value(
         self,
@@ -1027,7 +1026,7 @@ class TestIocDriverWithAxesDependentOnParam(unittest.TestCase):
         self.alt_axis.trigger_listeners(IsChangingUpdate(expected, None, None))
         self.height_axis.trigger_listeners(IsChangingUpdate(not expected, None, None))
 
-        assert_that(self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing, is_(expected))
+        assert self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing == expected
 
     def test_GIVEN_component_and_axis_set_to_changing_WHEN_switch_axis_THEN_is_changing_true(self):
         expected = True
@@ -1036,17 +1035,17 @@ class TestIocDriverWithAxesDependentOnParam(unittest.TestCase):
 
         self.param.sp = self.opt2
 
-        assert_that(self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing, is_(expected))
+        assert self.jaws.beam_path_rbv.axis[ChangeAxis.POSITION].is_changing == expected
 
     def test_GIVEN_axis_to_change_on_param_WHEN_init_THEN_all_axes_are_initialised(self):
         self.jaws_driver.initialise()
 
-        assert_that(self.height_axis.is_initialised, is_(True))
-        assert_that(self.alt_axis.is_initialised, is_(True))
+        assert self.height_axis.is_initialised is True
+        assert self.alt_axis.is_initialised is True
 
 
-class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition(unittest.TestCase):
-    @parameterized.expand([(0,), (1,)])
+class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition:
+    @pytest.mark.parametrize("correction", [0, 1])
     def test_GIVEN_out_of_beam_with_offset_WHEN_move_THEN_component_moves_to_correct_place(
         self, correction
     ):
@@ -1071,7 +1070,7 @@ class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition(unittest.TestCase):
 
         result = mock_axis.sp
 
-        assert_that(result, is_(expected_position))
+        assert result == expected_position
 
     def test_GIVEN_out_of_beam_with_offset_on_angle_WHEN_move_THEN_component_moves_to_correct_place(
         self,
@@ -1096,7 +1095,7 @@ class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition(unittest.TestCase):
 
         result = mock_axis.sp
 
-        assert_that(result, is_(expected_position))
+        assert result == expected_position
 
     def test_GIVEN_out_of_beam_with_offset_WHEN_axis_move_THEN_component_is_out_of_beam(self):
         offset = 10
@@ -1116,7 +1115,7 @@ class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition(unittest.TestCase):
 
         result = comp.beam_path_rbv.is_in_beam
 
-        assert_that(result, is_(False))
+        assert result is False
 
     def test_GIVEN_out_of_beam_with_offset_for_angle_WHEN_axis_move_THEN_component_is_out_of_beam(
         self,
@@ -1138,7 +1137,7 @@ class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition(unittest.TestCase):
 
         result = comp.beam_path_rbv.is_in_beam
 
-        assert_that(result, is_(False))
+        assert result is False
 
     def test_GIVEN_out_of_beam_with_offset_for_angle_WHEN_init_THEN_component_is_out_of_beam(self):
         offset = 10
@@ -1159,7 +1158,7 @@ class TestIOCDriverInAndOutOfBeamWithOffsetOutOfBeamPosition(unittest.TestCase):
 
         result = comp.beam_path_set_point.is_in_beam
 
-        assert_that(result, is_(False))
+        assert result is False
 
 
 class TestIOCDriverInAndOutOfBeamWithParkingsequence(unittest.TestCase):
@@ -1199,7 +1198,7 @@ class TestIOCDriverInAndOutOfBeamWithParkingsequence(unittest.TestCase):
 
         result = self.comp.beam_path_rbv.axis[ChangeAxis.POSITION].parking_index
 
-        assert_that(result, is_(parking_index))
+        assert result == parking_index
 
     def test_GIVEN_parking_sequence_WHEN_ioc_driver_moves_to_be_not_at_end_of_sequence_THEN_parking_sequence_not_changed(
         self,
@@ -1213,4 +1212,4 @@ class TestIOCDriverInAndOutOfBeamWithParkingsequence(unittest.TestCase):
 
         result = self.comp.beam_path_rbv.axis[ChangeAxis.POSITION].parking_index
 
-        assert_that(result, is_(expected_sequence))
+        assert result == expected_sequence
